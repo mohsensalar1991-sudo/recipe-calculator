@@ -28,6 +28,8 @@
   /* متغیر «primary-text» رنگِ نوشته‌ی برجسته است (تب فعال، درصد سود، …). رنگ «primary» برای پس‌زمینه‌ی دکمه‌هاست و
      به‌عنوان رنگ نوشته روی زمینه‌ی روشن کم‌کنتراست می‌شد؛ پس نوشته‌ها از متغیر primary-text می‌خوانند. */
   --primary-text:#91631F;
+  /* --chev: فلش منوهای کشویی؛ رنگش همان --primary-text هر تم است (در نشانی داده نمی‌شود از متغیر خواند، پس برای هر تم جداگانه نوشته شده) */
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%2391631F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --border:rgba(58,42,30,.15); --radius:16px; --nav-h:78px;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
@@ -38,6 +40,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     --bg:#1E1710; --surface:#2A2014; --surface2:#352818; --text:#F5E9D6; --muted:#B8A688;
     --primary:#E0A83D; --primary-ink:#241A0C; --success:#8FBF77; --danger:#E4837E; --warn:#F0B04A;
     --primary-text:#E0A83D;
+    --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23E0A83D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --border:rgba(245,233,214,.15);
   }
 }
@@ -45,24 +48,28 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   --bg:#1E1710; --surface:#2A2014; --surface2:#352818; --text:#F5E9D6; --muted:#B8A688;
   --primary:#E0A83D; --primary-ink:#241A0C; --success:#8FBF77; --danger:#E4837E; --warn:#F0B04A;
   --primary-text:#E0A83D;
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23E0A83D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --border:rgba(245,233,214,.15);
 }
 :root[data-theme="sepia"]{
   --bg:#F1E6D2; --surface:#FAF3E6; --surface2:#EDDFC7; --text:#4A3524; --muted:#716047;
   --primary:#9C6B3E; --primary-ink:#FFFFFF; --success:#526941; --danger:#8F523E; --warn:#915511;
   --primary-text:#835A34;
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23835A34' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --border:rgba(74,53,36,.18);
 }
 :root[data-theme="contrast"]{
   --bg:#FFFFFF; --surface:#FFFFFF; --surface2:#EFEFEF; --text:#000000; --muted:#333333;
   --primary:#0B4FCC; --primary-ink:#FFFFFF; --success:#0A7D30; --danger:#CC0000; --warn:#8A4B00;
   --primary-text:#0B4FCC;
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%230B4FCC' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --border:rgba(0,0,0,.4);
 }
 :root[data-theme="green"]{
   --bg:#EEF3E7; --surface:#FFFFFF; --surface2:#E4EEDA; --text:#2C3B26; --muted:#5F6E53;
   --primary:#4F7A3D; --primary-ink:#FFFFFF; --success:#3D6B4A; --danger:#A6433A; --warn:#985B0E;
   --primary-text:#4A7339;
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%234A7339' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --border:rgba(44,59,38,.18);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
@@ -92,8 +99,13 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
 /* مبلغ به حروف: درست زیر کادر قیمت، با همان سبزِ وضعیت «دقیق» (--success)؛ تا خالی است جایی نمی‌گیرد */
 .price-words{font-size:1.0625rem;font-weight:800;color:var(--success);margin:8px 2px 0;line-height:1.7;}
 .price-words:empty{display:none;}
+.field-warn{font-size:.8125rem;font-weight:700;color:var(--danger);margin:6px 2px 0;line-height:1.7;}
+.field-warn:empty{display:none;}
 .inp,select{width:100%;background:var(--surface2);border:1.5px solid var(--border);color:var(--text);padding:14px;border-radius:12px;font-family:inherit;font-size:1.0625rem;outline:none;}
 .inp:focus,select:focus{border-color:var(--primary);}
+/* فلش منوی کشویی (۰.۴.۴): فلشِ کوچک و دورِ خودِ مرورگر برداشته می‌شود و فلشِ بزرگ‌تر و هم‌رنگِ تم (--chev) جایش می‌آید؛ منو همان منوی خودِ گوشی است. */
+select,select.inp{-webkit-appearance:none;appearance:none;background-image:var(--chev);background-repeat:no-repeat;background-size:.8rem .55rem;background-position:left .9rem center;padding-left:2.6rem;}
+@media (forced-colors:active){select,select.inp,.qty select{-webkit-appearance:auto;appearance:auto;background-image:none;}}
 .field{margin-bottom:18px;}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 
@@ -136,7 +148,8 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
 .ing-empty{border:2px dashed var(--border);border-radius:14px;padding:18px 12px;margin-bottom:12px;text-align:center;color:var(--muted);font-size:.875rem;line-height:1.8;}
 .qty{display:inline-flex;align-items:stretch;background:var(--surface2);border:1px solid var(--border);border-radius:12px;flex-shrink:0;overflow:hidden;}
 .qty input{width:72px;border:none;background:none;padding:11px 6px;font-size:1.0625rem;font-weight:700;text-align:center;color:var(--text);font-family:inherit;outline:none;}
-.qty select{border:none;background:none;padding:11px 4px 11px 8px;font-size:.875rem;color:var(--text);font-family:inherit;width:98px;outline:none;}
+.qty select{border:none;border-radius:0;background-color:transparent;background-image:var(--chev);background-repeat:no-repeat;background-size:.7rem .48rem;background-position:left .45rem center;
+  padding:11px .3rem 11px 1.5rem;font-size:.875rem;color:var(--text);font-family:inherit;width:auto;min-width:4.8rem;min-height:44px;text-align:center;text-align-last:center;outline:none;}
 .qty .div{width:1px;background:var(--border);margin:8px 0;}
 .qty:focus-within{border-color:var(--primary);}
 .btn.add{background:transparent;border:2px dashed var(--primary);color:var(--text);}
@@ -178,7 +191,7 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
 .head-icon-btn{width:44px;height:44px;border-radius:50%;border:none;background:var(--surface2);font-size:1.125rem;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;}
 .head-icon-btn:active{transform:scale(.95);}
 
-.toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 60px);left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:12px 20px;border-radius:20px;font-size:1rem;font-weight:600;z-index:250;opacity:0;transition:.3s;pointer-events:none;text-align:center;max-width:88vw;line-height:1.7;}
+.toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 60px);left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:12px 20px;border-radius:20px;font-size:1rem;font-weight:600;z-index:250;opacity:0;transition:.3s;pointer-events:none;text-align:center;width:max-content;max-width:88vw;line-height:1.7;}   /* width:max-content: بدون آن، چون left:50% است، پیام‌ها فقط تا «نصفِ عرض صفحه» جا داشتند و حتی «ذخیره شد ✓» دو خطی می‌شد (۰.۴.۴) */
 .toast.show{opacity:1;}
 
 .picker-row{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin-bottom:10px;}
@@ -220,6 +233,8 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
 .qty-box{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:12px 14px;}
 .qty-box .main .lbl{display:block;font-size:.8125rem;font-weight:600;color:var(--muted);}
 .qty-box .main .val{display:block;font-size:1.5rem;font-weight:800;color:var(--success);}
+.qty-box .q-title{font-size:.8125rem;font-weight:700;color:var(--muted);margin-bottom:4px;}
+.qty-box .q-note{font-size:.75rem;color:var(--muted);line-height:1.7;margin-top:6px;}
 
 /* ---- extra costs (fixed / scaled) ---- */
 .ex-row{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin-bottom:8px;}
@@ -272,6 +287,8 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
 .dlg-msg ul{margin:6px 0 0;padding-inline-start:22px;text-align:right;}
 .dlg-btns{display:flex;gap:10px;margin-top:16px;}
 .dlg-btns .btn{flex:1;min-height:56px;padding:12px;}
+.dlg-btns.col{flex-direction:column;}
+.dlg-btns.col .btn{flex:none;width:100%;}
 .btn.solid-danger{background:var(--danger);color:var(--bg);border:none;}
 </style>
 </head>
@@ -321,9 +338,6 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
       <button class="btn" onclick="downloadBackup()">💾 ذخیره‌ی فایل پشتیبان در گوشی</button>
       <p class="btn-note">فایل توی حافظه‌ی خود گوشی (معمولاً پوشه‌ی «Download» یا «دانلودها») ذخیره می‌شه.</p>
 
-      <div class="bk-gap"></div>
-      <button class="btn outline" id="share-btn" onclick="shareBackup()">📤 اشتراک‌گذاری فایل پشتیبان (تلگرام، واتساپ و...)</button>
-      <p class="btn-note" id="share-note">صفحه‌ی اشتراک‌گذاری گوشی باز می‌شه؛ مثلاً «تلگرام» و بعد «پیام‌های ذخیره‌شده» (Saved Messages) رو انتخاب کنید تا فایل همیشه توی تلگرام خودتون بمونه.</p>
 
       <div class="bk-gap"></div>
       <button class="btn ghost" onclick="pickRestoreFile()">📥 بازیابی از فایل پشتیبان</button>
@@ -368,6 +382,8 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
       <div class="stat-row"><span>حساب‌گر قنادی — نسخه</span><b id="about-version"></b></div>
       <div class="stat-row"><span>آخرین ذخیره</span><b id="about-saved">—</b></div>
       <div class="stat-row"><span>محافظت حافظه در برابر پاک‌شدن خودکار</span><b id="about-persist">—</b></div>
+      <button type="button" class="btn outline" id="upd-check-btn" onclick="manualCheckUpdate()" style="margin-top:12px;">🔄 بررسی بروزرسانی</button>
+      <p class="btn-note">اگه اینترنت وصل باشه، برنامه می‌بینه نسخه‌ی جدیدتری آماده شده یا نه. اطلاعات شما دست‌نخورده می‌ماند.</p>
     </div>
   </div>
 
@@ -385,13 +401,13 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
   <button class="nav-btn" id="nav-materials" onclick="switchTab('materials')"><span class="ic">🧺</span>مواد اولیه</button>
   <button class="nav-btn" id="nav-settings" onclick="switchTab('settings')"><span class="ic">⚙️</span>تنظیمات</button>
 </nav>
-<button class="fab" id="fab-btn" onclick="fabAction()">+</button>
+<button class="fab" id="fab-btn" aria-label="افزودن محصول جدید" onclick="fabAction()">+</button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="modal-ov" id="modal-material" role="dialog" aria-modal="true" aria-label="ماده‌ی اولیه">
   <div class="sheet">
     <div class="sheet-head"><h2 id="mat-modal-title">ماده اولیه جدید</h2><div class="sheet-head-actions"><button class="head-icon-btn hidden" id="mat-del-icon" aria-label="حذف این ماده" onclick="deleteMaterial()">🗑️</button><button class="head-icon-btn" aria-label="ذخیره ماده اولیه" onclick="saveMaterial()">💾</button><button class="close-btn" aria-label="بستن" onclick="requestClose('modal-material')">✕</button></div></div>
-    <div class="hint" id="mat-stale-warn" style="display:none;color:var(--danger);background:var(--surface2);padding:10px;border-radius:10px;">⏰ این قیمت مدتی است بروزرسانی نشده. لطفاً بررسی کنید که هنوز درست باشه.</div>
+    <div class="hint" id="mat-stale-warn" style="display:none;color:var(--danger);background:var(--surface2);padding:10px;border-radius:10px;">⏰ این قیمت مدتی است بروزرسانی نشده. لطفاً بررسی کنید که هنوز درست باشه.<button type="button" class="btn sm" id="mat-stale-ok" onclick="confirmPriceStillValid()" style="display:block;margin-top:10px;">✓ بررسی کردم، قیمت هنوز همین است</button></div>
 
     <div class="card sec">
       <div class="sec-hd"><span class="sec-ic">🏷️</span><h2>مشخصات ماده</h2></div>
@@ -424,7 +440,7 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
           </div>
           <div class="field">
             <label for="mat-unit">واحد</label>
-            <select class="inp" id="mat-unit" onchange="toggleDensityField()">
+            <select class="inp" id="mat-unit" onchange="onMatUnitChange()">
               <option value="kg">کیلوگرم</option>
               <option value="g">گرم</option>
               <option value="l">لیتر</option>
@@ -434,6 +450,7 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
           </div>
         </div>
         <div class="hint">مثال: اگه ۱ کیلو آرد رو ۳۵۰ هزار تومان خریدید → مقدار = 1، واحد = کیلوگرم</div>
+        <div class="hint hidden" id="mat-count-hint" style="font-weight:700;color:var(--text);">اگر شانه یا بسته خریده‌اید، تعداد کل داخلش را بنویسید (مثلاً ۳۰).</div>
         <div class="hint" id="mat-unitprice" style="font-weight:700;color:var(--text);margin-bottom:0;"></div>
       </div>
     </div>
@@ -460,7 +477,7 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
 
 <div class="modal-ov" id="modal-picker" role="dialog" aria-modal="true" aria-label="انتخاب ماده‌ی اولیه">
   <div class="sheet">
-    <div class="sheet-head"><h2>افزودن ماده به محصول</h2><button class="close-btn" aria-label="بستن" onclick="closeModal('modal-picker')">✕</button></div>
+    <div class="sheet-head"><h2>افزودن ماده به محصول</h2><button class="close-btn" aria-label="بستن" onclick="requestClose('modal-picker')">✕</button></div>
     <input type="text" class="inp" id="picker-search" placeholder="🔍 جستجو در مواد اولیه" oninput="renderPicker()" style="margin-bottom:14px;" autocomplete="off">
     <div id="picker-list"></div>
   </div>
@@ -491,6 +508,7 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
         <div class="field">
           <div class="sub-hd">وزن نهایی محصول (گرم)</div>
           <input type="text" inputmode="decimal" class="inp" id="prod-weight" aria-label="وزن نهایی محصول به گرم" placeholder="مثلاً 1000" oninput="normDecimalInput(this);renderProductResult()">
+          <div class="field-warn" id="prod-weight-warn"></div>
           <div class="hint">با مواد اولیه‌ی بالا یک کیک یا شیرینی پختید؟ بعد از پخت، وزنش کنید و همون عدد رو اینجا بنویسید — هر چقدر هم که شد، رند نبودنش اشکالی نداره.</div>
         </div>
         <hr class="sec-sep">
@@ -525,6 +543,7 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
             </select>
           </div>
           <div id="qty-result" style="margin-top:8px;"></div>
+          <div id="qty-quick" style="margin-top:10px;"></div>
         </div>
       </div>
     </div>
@@ -587,8 +606,10 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
       با چگالی معتبر؛ Count فقط با Count. هیچ‌وقت density||1 نداریم: بدون چگالی
       معتبر، عددی تولید نمی‌شه و وضعیت «قابل محاسبه نیست» 🔴 می‌شه.
    4) چگالی: densitySrc ('auto'|'user') فقط برای تشخیص «پیشنهاد خودکار رو با تغییر
-      اسم رونویسی کنم یا نه»ست؛ اما هر تغییر عددی چگالی (از هر منبعی) روی هزینه‌ی
-      واقعی اثر داره، پس همیشه باید History بسازه و priceUpdatedAt رو آپدیت کنه.
+      اسم رونویسی کنم یا نه»ست؛ هر تغییر عددی چگالی (از هر منبعی) روی هزینه‌ی واقعی
+      اثر داره، پس همیشه History می‌سازه. priceUpdatedAt هم آپدیت می‌شه، مگر وقتی «فقط»
+      چگالیِ خودکار (حدسِ برنامه از روی نام) عوض شده (۰.۴.۴، تصمیم مالک): کاربر قیمت رو دوباره
+      بررسی نکرده، پس تاریخِ «آخرین بروزرسانی قیمت» دست نمی‌خوره.
    5) حذف ماده‌ی استفاده‌شده، محصول رو 🔴 می‌کنه؛ قیمت ناقص هرگز به‌عنوان قیمت
       معتبر نمایش داده نمی‌شه.
    6) هزینه‌های جانبی دو نوع‌ان: «ثابت برای کل محصول» (mode:'fixed'، با وزن تغییر
@@ -597,8 +618,10 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
    7) سود بین ۰ تا PROFIT_MAX (۱۵۰٪) معتبره — همین یک محدوده همه‌جا (Slider،
       Validation، Save، Restore) اعمال می‌شه. صفر معتبره؛ هیچ‌جا profit||30 نداریم.
    8) تاریخ‌ها با ساعت محلی گوشی (todayLocal/dayNumber)، نه UTC.
-   9) updatedAt (هر تغییری) از priceUpdatedAt (فقط price/amount/unit/density مؤثر)
-      جداست؛ هشدار ۶۰روزه فقط از priceUpdatedAt میاد؛ تغییر فقط نام/دسته ریستش نمی‌کنه.
+   9) updatedAt (هر تغییری) از priceUpdatedAt (فقط price/amount/unit و چگالیِ واردشده‌ی کاربر)
+      جداست؛ هشدار ۶۰روزه فقط از priceUpdatedAt میاد؛ تغییر فقط نام/دسته (یا فقط چگالیِ خودکار)
+      ریستش نمی‌کنه. دکمه‌ی «بررسی کردم، قیمت هنوز همین است» فقط priceUpdatedAt و updatedAt را
+      امروز می‌کند (بدون History).
   10) کل اطلاعات یک رکورد واحده (کلید cc_state_v2؛ فیلد schemaVersion از
       APP_VERSION برنامه جداست). هر تغییر با tryCommit انجام می‌شه: snapshot قبل
       از تغییر، mutate، persist؛ اگه persist شکست بخوره، Rollback کامل به همون
@@ -608,10 +631,11 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
       فایل از SCHEMA_VERSION فعلی بزرگ‌تر باشه، Restore متوقف می‌شه با پیام واضح.
   12) هیچ confirm/alert/prompt مرورگری نداریم؛ فقط showDialog (Promise-based، با
       Focus trap و Escape) و toast داخلی.
-  13) ذخیره‌ی فایل پشتیبان (downloadBackup) و اشتراک‌گذاری آن (shareBackup) دو کار جدا با دو
-      دکمه‌ی جدا هستن. «پشتیبان گرفته شد» همان لحظه‌ی ذخیره/تحویل فایل ثبت می‌شه، بدون هیچ پرسشی از
-      کاربر (تصمیم مالک؛ پرسش برای کاربران مسن گیج‌کننده بود). مرورگر نمی‌گه فایل «واقعاً» ذخیره یا
-      پیام «واقعاً» ارسال شد؛ پس یادآوری‌های بعدی (تعداد تغییر / تعداد روز) سر جاشان می‌مونن.
+  13) پشتیبان فقط یک راه دارد: «ذخیره‌ی فایل در گوشی» (downloadBackup). اشتراک‌گذاری مستقیم (share) در ۰.۴.۴
+      حذف شد (کاربران استفاده نمی‌کردند). «پشتیبان گرفته شد» همان لحظه‌ی ذخیره ثبت می‌شه، بدون هیچ پرسشی از
+      کاربر (تصمیم مالک؛ پرسش برای کاربران مسن گیج‌کننده بود)، و پیام کوتاهی می‌گه فایل کجاست. مرورگر نمی‌گه فایل
+      «واقعاً» ذخیره شد؛ پس یادآوری‌های بعدی (تعداد تغییر / تعداد روز) سر جاشان می‌مونن. مقدار قدیمیِ
+      lastBackupKind='share' در اطلاعات ذخیره‌شده خوانده و به 'file' تبدیل می‌شه (هرگز رد نمی‌شه).
   14) persist فقط اطلاعاتِ سالم (sanitizeState) رو می‌نویسه، بعد از نوشتن دوباره می‌خونه و مقایسه
       می‌کنه، و اگه پنجره/تب دیگه‌ای بعد از بارگذاری ما چیزی نوشته باشه (savedAt عوض شده) روش
       نمی‌نویسه (conflict). نسخه‌های ایمنی خودکار (cc_auto_*) و نسخه‌ی کمکی IndexedDB فقط «بعد از
@@ -636,7 +660,7 @@ const STALE_DAYS = 60;
 const PROFIT_MAX = 150;       // یک قانون واحد؛ Slider، Validation و Restore همه از همین استفاده می‌کنن.
                                // اینجا، کنار بقیه‌ی ثابت‌های پایه، تعریف می‌شه — نه پایین‌تر از boot() —
                                // چون sanitizeState از همین الان (در جریان خودِ boot) بهش نیاز داره.
-const APP_VERSION = '0.4.3';          // نسخه‌ی برنامه (Semantic Versioning) — فقط همین یک‌جا تعریف می‌شه
+const APP_VERSION = '0.4.4';          // نسخه‌ی برنامه (Semantic Versioning) — فقط همین یک‌جا تعریف می‌شه
 const SCHEMA_VERSION = 2;             // نسخه‌ی ساختار داده — از APP_VERSION جداست
 const APP_ID = 'cake-price-calculator';
 const KEY_STATE = 'cc_state_v2';
@@ -769,8 +793,9 @@ const DENSITY_TABLE = [
 ];
 // کلمه‌هایی که هر جای نام باشن یعنی «مایع نیست / ماده نیست» → بدون حدس
 const DENSITY_STOP_WORDS = 'پودر پودری خشک گرانول گرانوله گرانولی کاغذ فویل سلفون قالب برچسب روبان دستمال';
-// اگر «اولین کلمه‌ی» نام یکی از این‌ها باشه، نام یک محصول جامد یا ظرف است («بیسکویت شیر»، «ظرف روغن»، «پنیر خامه‌ای»)
-const DENSITY_SOLID_HEADS = 'کیک بیسکویت شکلات کاکائو کاکاو نان شیرینی پنیر بستنی مربا ژله پودینگ کرم نوتلا ویفر کلوچه کوکی نقل پولکی سوهان گز باقلوا حلوا کره مارگارین شورتنینگ قیمر کشک آرد شکر قند نمک برنج ماکارونی رشته نشاسته ادویه ظرف جعبه کارتن قوطی بطری شیشه پاکت کیسه لیوان فنجان قاشق قالب کاپ';
+// اگر «اولین کلمه‌ی» نام یکی از این‌ها باشه، نام یک محصول جامد یا ظرف یا طعم‌دهنده است («بیسکویت شیر»، «ظرف روغن»، «پنیر خامه‌ای»،
+// «اسانس عسل»، «رنگ شیر»)؛ شکل جمع («کیک‌های شیر») و «ی» چسبیده («عصاره‌ی عسل») هم همین‌طورند (densityIsHead).
+const DENSITY_SOLID_HEADS = 'کیک بیسکویت شکلات کاکائو کاکاو نان شیرینی پنیر بستنی مربا ژله پودینگ کرم نوتلا ویفر کلوچه کوکی نقل پولکی سوهان گز باقلوا حلوا کره مارگارین شورتنینگ قیمر کشک آرد شکر قند نمک برنج ماکارونی رشته نشاسته ادویه ظرف جعبه کارتن قوطی بطری شیشه پاکت کیسه لیوان فنجان قاشق قالب کاپ اسانس رنگ ژل عصاره وانیل طعم طعمدهنده';
 // کلمه‌های «بی‌اثر» در نام (اندازه و واحد و صفت‌های رایج) — فقط برای ردیف‌های «only»
 const DENSITY_NOISE_WORDS = 'لیتر لیتری کیلو کیلوگرم کیلویی کیلوگرمی گرم گرمی میلی میلیلیتر سیسی سی cc ml l g kg بطری بطریی قوطی قوطیی شیشه شیشهای پاکت پاکتی بسته بستهای عدد عددی تک بزرگ کوچک متوسط خانواده فله صنعتی تازه خالص طبیعی اصل مرغوب درجه ممتاز ویژه یک و';
 function densityWord(w){                             // شکل «مقایسه‌ای» یک کلمه: املاهای رایج یکی می‌شن
@@ -804,6 +829,12 @@ function densityFind(words, w){                      // جای کلمه در ن�
   }
   return -1;
 }
+function densityIsHead(w){                           // «کیک‌های» و «عصاره‌ی» (بدون نیم‌فاصله) هم مثل «کیک» و «عصاره» سرِ نام‌اند
+  if(DENSITY_HEADS.has(w)) return true;
+  const b=w.replace(/(ها|های)$/,'');
+  if(b!==w && DENSITY_HEADS.has(b)) return true;
+  return w.length>2 && /ی$/.test(w) && DENSITY_HEADS.has(w.slice(0,-1));
+}
 function guessDensity(name){
   const raw=densityWords(name);
   if(!raw.length) return null;
@@ -834,7 +865,7 @@ function guessDensity(name){
   if(!hits.length) return null;
   const best=hits[0];
   if(hits.some(function(h){ return h.r.d!==best.r.d; })) return null;             // «روغن شیر»: دو ماده‌ی هم‌ارزش با عددهای متفاوت → مبهم
-  if(DENSITY_HEADS.has(words[0]) && best.a.indexOf(words[0])===-1) return null;   // «بیسکویت شیر»، «ظرف روغن»
+  if(densityIsHead(words[0]) && !best.a.some(function(w){ return densityFind([words[0]],w)!==-1; })) return null;   // «بیسکویت شیر»، «ظرف‌های روغن»، «اسانس عسل»
   if(best.r.d===null) return null;
   return {val:best.r.d, label:best.r.label};
 }
@@ -875,10 +906,10 @@ function normDecimalInput(el){                 // همون لحظه‌ی تای�
     try{ if(pos!=null && el.setSelectionRange) el.setSelectionRange(pos,pos); }catch(e){}
   }
 }
-function finishDecimalInput(el){               // وقتی کاربر کادر را ترک کرد: عددی که با ویرگول نوشته («1,5»، «۱،۵»، «1,500») همان‌طور که برنامه می‌خواند نشان داده می‌شه («1.5»، «1.5»، «1500»)
+function finishDecimalInput(el){               // وقتی کاربر کادر را ترک کرد: عددی که با ویرگول یا چند نقطه نوشته («1,5»، «۱،۵»، «1,500»، «1.5.5»، «1.500.000») همان‌طور که برنامه می‌خواند نشان داده می‌شه («1.5»، «1.5»، «1500»، «1.55»، «1500000»)
   if(!el) return;
   const v=String(el.value==null?'':el.value);
-  if(!/[,،٬]/.test(v)) return;                 // «/» و «٫» همان موقع تایپ عوض شده‌ان (normDecimalInput)؛ اینجا فقط ویرگول مانده
+  if(!/[,،٬]/.test(v) && (v.match(/\./g)||[]).length<2) return;   // «/» و «٫» همان موقع تایپ عوض شده‌ان (normDecimalInput)؛ اینجا فقط ویرگول یا چند نقطه مانده
   const n=toNum(v);
   if(!(n>0) || !isFinite(n)) return;
   try{ el.value=n.toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:12}); }catch(e){}
@@ -1161,12 +1192,16 @@ function buildMaterial(old, f, today){
   nm.densitySrc = density>0 ? (f.densityAuto?'auto':'user') : null;
   nm.updatedAt=today;
   if(old){
-    const changed = old.price!==nm.price || old.amount!==nm.amount || old.unit!==nm.unit || effectiveDensityChanged(old,nm);
-    if(changed){
+    const priceSideChanged = old.price!==nm.price || old.amount!==nm.amount || old.unit!==nm.unit;
+    const densityChanged = effectiveDensityChanged(old,nm);
+    if(priceSideChanged || densityChanged){
       if(!Array.isArray(nm.priceHistory)) nm.priceHistory=[];
       nm.priceHistory.push(historyEntryOf(old));
       if(nm.priceHistory.length>20) nm.priceHistory.shift();
-      nm.priceUpdatedAt=today;
+      // ۰.۴.۴ (تصمیم مالک): اگه «فقط» چگالیِ خودکار (حدسِ برنامه) عوض شده، کاربر قیمت رو دوباره بررسی نکرده؛
+      // History ثبت می‌شه ولی تاریخِ «آخرین بروزرسانی قیمت» دست نمی‌خوره. چگالیِ واردشده‌ی خودِ کاربر مثل قبل ریست می‌کنه.
+      const onlyAutoDensity = !priceSideChanged && old.densitySrc!=='user' && nm.densitySrc!=='user';
+      if(!onlyAutoDensity) nm.priceUpdatedAt=today;
     } else if(!validDate(nm.priceUpdatedAt)){
       nm.priceUpdatedAt=old.updatedAt||today;
     }
@@ -1643,7 +1678,7 @@ function metaGet(){
         // کمی آینده (اختلاف ساعت) پذیرفته می‌شه: تا ۱ روز برای آخرین پشتیبان، تا ۳ روز برای «بعداً یادآوری کن».
         const nowMs=Date.now();
         if(validISO(o.lastBackupAt) && Date.parse(o.lastBackupAt)<=nowMs+86400000) m.lastBackupAt=o.lastBackupAt;
-        if(o.lastBackupKind==='file' || o.lastBackupKind==='share') m.lastBackupKind=o.lastBackupKind;
+        if(o.lastBackupKind==='file' || o.lastBackupKind==='share') m.lastBackupKind='file';       // 'share' = مقدار قدیمی (قبل از ۰.۴.۴، وقتی اشتراک‌گذاری وجود داشت)؛ همان «فایل» حساب می‌شه
         if(isNum(o.changes) && o.changes>=0) m.changes=Math.floor(o.changes);
         if(validISO(o.firstChangeAt)) m.firstChangeAt=o.firstChangeAt;
         if(validISO(o.snoozeUntil) && Date.parse(o.snoozeUntil)<=nowMs+3*86400000) m.snoozeUntil=o.snoozeUntil;
@@ -1655,7 +1690,7 @@ function metaGet(){
 }
 function metaSet(patch){ const m=Object.assign(metaGet(), patch||{}); lsSet(KEY_META, JSON.stringify(m)); return m; }
 function bumpChangeCounter(){ const m=metaGet(); metaSet({changes:m.changes+1, firstChangeAt:m.firstChangeAt||new Date().toISOString()}); }
-function markBackedUp(kind){ metaSet({lastBackupAt:new Date().toISOString(), lastBackupKind:(kind==='share'?'share':'file'), changes:0, firstChangeAt:null, snoozeUntil:null}); }
+function markBackedUp(){ metaSet({lastBackupAt:new Date().toISOString(), lastBackupKind:'file', changes:0, firstChangeAt:null, snoozeUntil:null}); }
 function initMeta(){                          // کاربری که از نسخه‌ی قبل اومده و داده داره ولی هنوز سابقه‌ی پشتیبان نداره: ساعت یادآوری از «حالا» شروع می‌شه
   try{
     if(lsGet(KEY_META)==null && lsGet(KEY_STATE)!=null && !storageBlocked && (materials.length+products.length)>0) metaSet({firstChangeAt:new Date().toISOString()});
@@ -1708,23 +1743,33 @@ function dlgNext(){
   ms.innerHTML=html;
   bt.innerHTML='';
   const primary=o.primary||{label:'باشه'};
-  let secBtn=null;
+  const col=!!o.third;                                      // سه دکمه‌ای (مثلاً «اضافه شوند و ببند» / «بدون افزودن ببند» / «برگرد»): دکمه‌ها زیر هم
+  bt.className='dlg-btns'+(col?' col':'');
+  let secBtn=null, thirdBtn=null;
   if(o.secondary){
     secBtn=document.createElement('button'); secBtn.type='button'; secBtn.className='btn ghost';
     secBtn.textContent=o.secondary.label||'انصراف';
     secBtn.onclick=()=>dlgClose(false);
-    bt.appendChild(secBtn);
+    if(!col) bt.appendChild(secBtn);
   }
   const priBtn=document.createElement('button'); priBtn.type='button';
   priBtn.className='btn'+(type==='danger'?' solid-danger':'');
   priBtn.textContent=primary.label||'باشه';
   priBtn.onclick=()=>dlgClose(true);
-  bt.appendChild(priBtn);
+  if(col){
+    bt.appendChild(priBtn);
+    if(secBtn) bt.appendChild(secBtn);
+    thirdBtn=document.createElement('button'); thirdBtn.type='button'; thirdBtn.className='btn ghost';
+    thirdBtn.textContent=o.third.label||'برگرد';
+    thirdBtn.onclick=()=>dlgClose('back');
+    bt.appendChild(thirdBtn);
+  } else bt.appendChild(priBtn);
   dlgPrevFocus=document.activeElement;
   ov.classList.add('open'); ov.setAttribute('aria-hidden','false');
-  const focusEl=((type==='danger' || o.focusSecondary) && secBtn) ? secBtn : priBtn;       // کار خطرناک/بدون برگشت: فوکوس اول روی «انصراف»
+  const focusEl=(o.third && o.focusThird && thirdBtn) ? thirdBtn : (((type==='danger' || o.focusSecondary) && secBtn) ? secBtn : priBtn);       // کار خطرناک/بدون برگشت: فوکوس اول روی «انصراف»
   if(focusEl.focus) setTimeout(()=>focusEl.focus(),30);
 }
+function dlgDismissVal(o){ return o.third ? 'back' : (o.secondary ? false : true); }     // Escape/Back: گزینه‌ی بی‌خطر (پنجره‌ی سه‌دکمه‌ای: «برگرد»)
 function dlgClose(val){
   const cur=dlgCur; if(!cur) return;
   const ov=document.getElementById('dlg-ov');
@@ -1741,7 +1786,7 @@ function dlgKey(e){
     if(e && e.key==='Escape' && modalStack.length && !updateOverlayOpen()) requestClose(modalStack[modalStack.length-1]);
     return;
   }
-  if(e.key==='Escape'){ dlgClose(dlgCur.o.secondary?false:true); return; }
+  if(e.key==='Escape'){ dlgClose(dlgDismissVal(dlgCur.o)); return; }
   if(e.key==='Tab'){
     const btns=Array.from(document.getElementById('dlg-btns').children||[]);
     if(!btns.length) return;
@@ -1755,7 +1800,7 @@ function dlgBackdrop(ev){
   if(ev.target && ev.target.id==='dlg-ov' && dlgCur && !dlgCur.o.secondary) dlgClose(true);
 }
 function dismissTopOverlay(){                 // دکمه‌ی Back گوشی: وقتی فرمی باز است، اول پیام (یا پنجره‌ی بروزرسانی) بسته می‌شه؛ روی صفحه‌ی اصلی (بدون فرم) ورودیِ history نداریم و Back همان رفتار عادی مرورگر را دارد
-  if(dlgOpen && dlgCur){ dlgClose(dlgCur.o.secondary?false:true); return true; }
+  if(dlgOpen && dlgCur){ dlgClose(dlgDismissVal(dlgCur.o)); return true; }
   if(updateOverlayOpen()){ dismissUpdate(); return true; }
   return false;
 }
@@ -1817,6 +1862,7 @@ function switchTab(t){
     document.getElementById('nav-'+v).classList.toggle('active', v===t);
   });
   document.getElementById('fab-btn').classList.toggle('hidden', t==='settings');
+  document.getElementById('fab-btn').setAttribute('aria-label', t==='materials' ? 'افزودن ماده اولیه جدید' : 'افزودن محصول جدید');   // دکمه‌ی «+» برای صفحه‌خوان: بسته به صفحه
   document.getElementById('top-banners').classList.toggle('hidden', t==='settings');
   if(t==='products') renderProducts();
   if(t==='materials') renderMaterials();
@@ -1890,12 +1936,13 @@ function onPopState(){
   syncPush();                                                                // تا وقتی سوال نمایش داده می‌شه، Back دوباره هم درست کار کنه
   askLeave(top).then(function(ok){ if(ok) closeModal(top); });
 }
-function currentSig(id){ if(id==='modal-material') return materialSig(); if(id==='modal-product') return productSig(); return null; }
+function currentSig(id){ if(id==='modal-material') return materialSig(); if(id==='modal-product') return productSig(); if(id==='modal-picker') return pickerSig(); return null; }
 function isDirty(id){
   const base=modalSigs[id]; if(base==null) return false;
   try{ return currentSig(id)!==base; }catch(e){ return false; }
 }
 function askLeave(id){
+  if(id==='modal-picker') return askLeavePicker();
   return showDialog({type:'warning',title:'تغییرات ذخیره نشده',
     message:id==='modal-product' ? 'اگه الان ببندید، تغییراتی که توی این محصول دادید ذخیره نمی‌شه.' : 'اگه الان ببندید، تغییراتی که دادید ذخیره نمی‌شه.',
     primary:{label:'بستن بدون ذخیره'},secondary:{label:'ادامه‌ی ویرایش'},focusSecondary:true});
@@ -1960,7 +2007,7 @@ function renderMaterials(){
     items.forEach(x=>list.appendChild(materialRow(x)));
   });
 }
-let editingMaterialId=null, matDensityAuto=false, matCatAuto=false;
+let editingMaterialId=null, matDensityAuto=false, matCatAuto=false, matUnitPrev='kg';
 function fillCategorySelect(){
   const sel=document.getElementById('mat-category');
   sel.innerHTML='<option value="">— انتخاب کنید —</option>'+CATEGORIES.map(c=>'<option value="'+c.id+'">'+c.icon+' '+escapeHtml(c.label)+'</option>').join('');
@@ -1980,7 +2027,22 @@ function onMatCategoryChange(){ matCatAuto=false; updateCategoryHint(); }
 function toggleDensityField(){
   const u=document.getElementById('mat-unit').value;
   document.getElementById('mat-density-field').classList.toggle('hidden', u==='count');
+  const ch=document.getElementById('mat-count-hint'); if(ch) ch.classList.toggle('hidden', u!=='count');   // راهنمای ثابتِ «عدد» (شانه/بسته)
   updateUnitPriceHint();
+}
+function onMatUnitChange(){
+  const unit=document.getElementById('mat-unit').value;
+  if(matUnitPrev==='count' && unit!=='count'){
+    // برگشتن از «عدد» به کیلو/لیتر/…: وقتی نام تایپ می‌شد کادر چگالی پنهان بود و حدسی زده نشد (یا نام عوض شد و عددِ خودکارِ قبلی کهنه شد)؛
+    // حالا دوباره از روی نام حدس زده می‌شه. عددی که خودِ کاربر نوشته دست‌نخورده می‌ماند. (فقط برگشت از «عدد»؛ عوض کردن کیلو↔لیتر چیزی را دوباره پر نمی‌کند.)
+    const di=document.getElementById('mat-density');
+    const r=nextDensityForName({name:document.getElementById('mat-name').value, current:toNum(di.value), isAuto:matDensityAuto});
+    di.value = r.value>0 ? r.value : '';
+    matDensityAuto=r.isAuto;
+    updateDensityAutoNote();
+  }
+  matUnitPrev=unit;
+  toggleDensityField();
 }
 function updateUnitPriceHint(){
   const el=document.getElementById('mat-unitprice');
@@ -2069,6 +2131,7 @@ function openMaterialEditor(id){
     matDensityAuto=false;
     warnEl.style.display='none';
   }
+  matUnitPrev=document.getElementById('mat-unit').value;
   toggleDensityField();
   updateDensityAutoNote();
   renderHistory(m);
@@ -2111,6 +2174,20 @@ async function saveMaterial(){
   });
   if(ok){ closeModal('modal-material'); renderAll(); toast('ماده اولیه ذخیره شد ✓'); }
   else { renderAll(); await showStorageError(); }
+}
+/* «بررسی کردم، قیمت هنوز همین است» (تصمیم مالک، ۰.۴.۴): فقط وقتی هشدار «قیمت قدیمی» دیده می‌شه. فقط تاریخ‌های ماده را امروز می‌کند
+   (priceUpdatedAt و updatedAt)؛ بدون ثبت در تاریخچه‌ی قیمت و بدون تغییر نام/قیمت/مقدار/واحد/چگالی. ماده و محصول‌های وابسته سبز می‌شوند. */
+async function confirmPriceStillValid(){
+  const m=editingMaterialId ? materials.find(function(x){ return x.id===editingMaterialId; }) : null;
+  if(!m || daysSince(m.priceUpdatedAt)<STALE_DAYS) return false;
+  if(isDirty('modal-material')){ toast('اول تغییراتی که داده‌اید را ذخیره کنید؛ این دکمه فقط وقتی است که قیمت عوض نشده.'); return false; }
+  const today=todayLocal();
+  const ok=tryCommit(function(){
+    const i=materials.findIndex(function(x){ return x.id===m.id; }); if(i<0) throw new Error('gone');
+    materials[i]=Object.assign({}, materials[i], {priceUpdatedAt:today, updatedAt:today});
+  });
+  if(ok){ document.getElementById('mat-stale-warn').style.display='none'; renderAll(); toast('قیمت «'+m.name+'» تأیید شد ✓'); return true; }
+  renderAll(); await showStorageError(); return false;
 }
 async function deleteMaterial(){
   const id=editingMaterialId;
@@ -2266,17 +2343,24 @@ function updateIng(idx,key,val){
   if(key==='unit' && UNITS[val]) it.unit=val;
   refreshIngLive();
 }
-function removeIng(idx){ editingProduct.items.splice(idx,1); renderIngList(); renderProductResult(); }
+function removeIng(idx){
+  const it=editingProduct.items[idx];
+  const m=it ? materials.find(function(x){ return x.id===it.materialId; }) : null;
+  editingProduct.items.splice(idx,1); renderIngList(); renderProductResult();
+  if(it) toast(m ? '«'+m.name+'» ('+fmtQty(it.amount)+' '+((UNITS[it.unit]||{}).label||'')+') از محصول حذف شد' : 'ماده‌ی حذف‌شده از محصول برداشته شد');   // چه چیزی حذف شد (برای کسی که اشتباه زده)
+}
 
 /* هزینه‌های جانبی: ثابت / متناسب با وزن */
+function extraWordsText(a){ const w=a>0 ? numberToWordsFa(a) : ''; return w ? w+' تومان' : ''; }     // مبلغ به حروف (فقط زیر مبلغ هزینه‌های جانبی)
 function renderExtras(){
   const box=document.getElementById('prod-extras-list'); box.innerHTML='';
   editingProduct.extras.forEach((e,idx)=>{
     const row=document.createElement('div'); row.className='ex-row';
     row.innerHTML='<div class="ex-top">'+
-      '<input type="text" class="inp" placeholder="مثلاً: جعبه" value="'+escapeHtml(e.name)+'" aria-label="نام هزینه" oninput="updateExtra('+idx+',\'name\',this.value)">'+
+      '<input type="text" class="inp" placeholder="مثلاً: جعبه" value="'+escapeHtml(e.name)+'" aria-label="نام هزینه" maxlength="80" oninput="updateExtra('+idx+',\'name\',this.value)">'+
       '<input type="text" inputmode="numeric" class="inp" style="max-width:132px" placeholder="مبلغ (تومان)" value="'+(e.amount?fmtMoney(e.amount):'')+'" aria-label="مبلغ هزینه" oninput="onMoneyInput(this);updateExtra('+idx+',\'amount\',this.value);">'+
       '<button type="button" class="x-btn" aria-label="حذف این هزینه" onclick="removeExtra('+idx+')">✕</button></div>'+
+      '<div class="price-words" id="ex-words-'+idx+'">'+extraWordsText(e.amount)+'</div>'+
       '<div class="seg" role="radiogroup" aria-label="نوع هزینه">'+
         '<button type="button" role="radio" aria-checked="'+(e.mode!=='scale')+'" class="'+(e.mode!=='scale'?'on':'')+'" onclick="setExtraMode('+idx+',\'fixed\')">ثابت برای کل محصول</button>'+
         '<button type="button" role="radio" aria-checked="'+(e.mode==='scale')+'" class="'+(e.mode==='scale'?'on':'')+'" onclick="setExtraMode('+idx+',\'scale\')">متناسب با وزن</button>'+
@@ -2288,7 +2372,7 @@ function addExtra(){ editingProduct.extras.push({id:newId(),name:'',amount:0,mod
 function updateExtra(idx,key,val){
   const e=editingProduct.extras[idx]; if(!e) return;
   if(key==='name') e.name=val;
-  if(key==='amount') e.amount=toNum(String(val).replace(/\./g,''));
+  if(key==='amount'){ e.amount=toNum(String(val).replace(/\./g,'')); const w=document.getElementById('ex-words-'+idx); if(w) w.textContent=extraWordsText(e.amount); }
   renderProductResult();
 }
 function setExtraMode(idx,mode){
@@ -2296,12 +2380,47 @@ function setExtraMode(idx,mode){
   e.mode = mode==='scale' ? 'scale' : 'fixed';
   renderExtras(); renderProductResult();
 }
-function removeExtra(idx){ editingProduct.extras.splice(idx,1); renderExtras(); renderProductResult(); }
+function removeExtra(idx){
+  const e=editingProduct.extras[idx];
+  editingProduct.extras.splice(idx,1); renderExtras(); renderProductResult();
+  if(e){ const nm=String(e.name||'').trim(); toast('هزینه‌ی '+(nm?'«'+nm+'»':'بدون نام')+(e.amount>0?' ('+fmtMoney(e.amount)+' تومان)':'')+' حذف شد'); }
+}
 
 /* افزودن ماده به محصول */
 let pkDraft=Object.create(null);                                                 // مقدار/واحدی که کاربر توی ردیف‌های فهرست تایپ کرده (با جستجو نپره)
 function pkSet(mid,key,val){ const d=pkDraft[mid]||(pkDraft[mid]={}); d[key]=val; }
-function openPicker(){ document.getElementById('picker-search').value=''; pkDraft=Object.create(null); renderPicker(); openModal('modal-picker'); }
+function openPicker(){ document.getElementById('picker-search').value=''; pkDraft=Object.create(null); renderPicker(); modalSigs['modal-picker']=pickerSig(); openModal('modal-picker'); }
+/* مقدارهایی که کاربر توی فهرست نوشته ولی هنوز «افزودن» نزده. اگه همین‌جوری ببنده، (۰.۴.۴، تصمیم مالک) می‌پرسیم؛ بدون جواب «بله» هیچ‌چیز اضافه نمی‌شه. */
+function pkUnitFor(m){ const d=pkDraft[m.id]||{}; return d.unit || (UNITS[m.unit].type==='count'?'count':(UNITS[m.unit].type==='vol'?'ml':'g')); }
+function pickerPending(){
+  const out=[];
+  if(!editingProduct) return out;
+  materials.forEach(function(m){
+    const d=pkDraft[m.id]; if(!d || !d.amt) return;
+    if(editingProduct.items.some(function(it){ return it.materialId===m.id; })) return;
+    if(hasNegativeSign(d.amt)) return;
+    const amt=toNum(d.amt); if(!(amt>0)) return;
+    const unit=pkUnitFor(m); if(!UNITS[unit]) return;
+    out.push({id:m.id, name:m.name, amount:amt, unit:unit});
+  });
+  return out;
+}
+function pickerSig(){ return JSON.stringify(pickerPending().map(function(x){ return [x.id,x.amount,x.unit]; })); }
+function addPickerPending(list){
+  list.forEach(function(x){ editingProduct.items.push({materialId:x.id, amount:x.amount, unit:x.unit}); delete pkDraft[x.id]; });
+  renderIngList(); renderProductResult();
+  if(list.length) toast(list.length===1 ? '«'+list[0].name+'» اضافه شد ✓' : fmtInt(list.length)+' ماده اضافه شد ✓');
+}
+async function askLeavePicker(){
+  const pend=pickerPending();
+  const r=await showDialog({type:'warning',title:'مقدارِ نوشته‌شده اضافه نشده',
+    message:'برای این مواد مقدار نوشته‌اید ولی دکمه‌ی «افزودن» را نزده‌اید. چه کنم؟',
+    list:pend.map(function(x){ return x.name+' — '+fmtQty(x.amount)+' '+UNITS[x.unit].label; }),
+    primary:{label:'اضافه شوند و ببند'}, secondary:{label:'بدون افزودن ببند'}, third:{label:'برگرد'}, focusThird:true});
+  if(r===true){ addPickerPending(pend); return true; }     // «اضافه شوند و ببند»
+  if(r===false) return true;                               // «بدون افزودن ببند»
+  return false;                                            // «برگرد» (یا Escape / Back)
+}
 function pickerRow(m){
   const already=editingProduct.items.some(it=>it.materialId===m.id);
   const head='<div class="p-name"><span class="p-ic">'+ingIconOf(m)+'</span><span>'+escapeHtml(m.name)+'</span></div>';
@@ -2376,7 +2495,7 @@ function sanitizeDraft(d){
   if(Array.isArray(d.extras)) d.extras.forEach(function(e){
     if(e && typeof e==='object' && isNum(e.amount) && e.amount>=0) extras.push({id:cleanId(e.id)||newId(),name:(typeof e.name==='string'?e.name.slice(0,80):''),amount:e.amount,mode:e.mode==='scale'?'scale':'fixed'});
   });
-  return {pid:cleanId(d.pid), name:(typeof d.name==='string'?d.name.slice(0,120):''), weight:(typeof d.weight==='string'?d.weight.slice(0,20):''),
+  return {pid:cleanId(d.pid), name:(typeof d.name==='string'?d.name.slice(0,150):''), weight:(typeof d.weight==='string'?d.weight.slice(0,20):''),
           profit:isNum(d.profit)?Math.max(0,Math.min(PROFIT_MAX,Math.round(d.profit))):30, items:items, extras:extras};
 }
 function readDraft(){
@@ -2418,6 +2537,8 @@ function readProductForm(){
 function renderProductResult(){
   readProductForm();
   scheduleDraftSave();
+  const ww=document.getElementById('prod-weight-warn');                      // یادآوریِ نرم (مسدودکننده نیست): کسی که «۱» نوشته منظورش ۱ کیلو بوده
+  if(ww) ww.textContent = (editingProduct.finalWeight>0 && editingProduct.finalWeight<20) ? '⚠️ وزن نهایی به «گرم» است؛ برای ۱ کیلو بنویسید ۱۰۰۰.' : '';
   document.getElementById('prod-profit-val').textContent=editingProduct.profit+'%';
   const c=calcProduct(editingProduct);
   const box=document.getElementById('prod-result');
@@ -2442,6 +2563,20 @@ function renderProductResult(){
       c.issues.map(i=>'<div class="note warn">⚠️ '+escapeHtml(issueText(i))+'</div>').join('');
   }
   renderQtyCalc();
+  renderQuickQty();
+}
+/* قیمتِ مقدارهای پرمصرف (۰.۴.۴، ایده‌ی مالک): فقط نمایش؛ همان calcForWeight مقدار دلخواه (بدون هیچ تغییری در موتور). اگه محصول قابل محاسبه نباشد خالی است. */
+const QUICK_GRAMS=[100,250,500,1000];
+function renderQuickQty(){
+  const box=document.getElementById('qty-quick'); if(!box) return;
+  const c=calcProduct(editingProduct);
+  if(!c.ok){ box.innerHTML=''; return; }
+  const rows=QUICK_GRAMS.map(function(g){
+    const q=calcForWeight(c, editingProduct, g);
+    return '<div class="stat-row"><span>'+(g>=1000 ? fmtQty(g/1000)+' کیلوگرم' : fmtQty(g)+' گرم')+'</span><b data-k="quick-'+g+'">'+moneyU(q.sell)+'</b></div>';
+  }).join('');
+  box.innerHTML='<div class="qty-box"><div class="q-title">قیمت فروش پیشنهادی مقدارهای پرمصرف</div>'+rows+
+    (c.fixedExtras>0 ? '<div class="q-note">هزینه‌های ثابت (مثل جعبه) در هر مقدار یک‌بار حساب شده.</div>' : '')+'</div>';
 }
 function renderQtyCalc(){
   const raw=document.getElementById('qty-amt').value;
@@ -2468,11 +2603,13 @@ function validateProductForSave(p){
   if(!p.name) errors.push('لطفاً نام محصول را وارد کنید.');
   if(p.items.length===0) errors.push('حداقل یک ماده اولیه به محصول اضافه کنید.');
   if(!(p.finalWeight>0)) errors.push('وزن نهایی محصول باید بیشتر از صفر باشد.');
+  else if(p.finalWeight>1e6) errors.push('وزن نهایی محصول بیش از حد بزرگ است؛ لطفاً عدد را بررسی کنید.');   // سقف «عقل سلیم» فقط هنگام ذخیره (نه هنگام بارگذاری/بازیابی): یک صفر اضافه نباید بی‌صدا قیمت‌ها را بی‌معنی کند
   p.items.forEach(it=>{
     const m=materials.find(x=>x.id===it.materialId);
     if(!UNITS[it.unit]){ errors.push('واحد یکی از مواد معتبر نیست.'); return; }
     if(!m){ warnings.push('یکی از مواد این محصول از فهرست مواد اولیه حذف شده است. قیمت این محصول «قابل محاسبه نیست» می‌ماند تا آن سطر را پاک کنید و ماده را دوباره از «افزودن از فهرست مواد اولیه» اضافه کنید (ساختن دوباره‌ی خودِ ماده، این سطر را درست نمی‌کند).'); return; }
     if(!(it.amount>0)) errors.push('مقدار مصرف «'+m.name+'» باید بیشتر از صفر باشد.');
+    else if(it.amount>1e6) errors.push('مقدار مصرف «'+m.name+'» بیش از حد بزرگ است؛ لطفاً عدد را بررسی کنید.');
     else {
       const r=convertItem(m,it.amount,it.unit);
       if(!r.ok && r.reason==='need-density') errors.push('برای «'+m.name+'» چگالی لازم است. وارد صفحه‌ی آن ماده شوید و چگالی را بنویسید، یا واحد مصرف را هم‌نوع واحد خرید بگذارید (گرم/کیلو یا میلی‌لیتر/لیتر).');
@@ -2483,6 +2620,7 @@ function validateProductForSave(p){
   (p.extras||[]).forEach(function(e){
     if(!(e.amount>0) && String(e.name||'').trim())
       warnings.push('هزینه‌ی جانبی «'+String(e.name).trim()+'» مبلغی ندارد و در قیمت حساب نمی‌شود. اگه مبلغ دارد، برگردید و بنویسید.');
+    if(e.amount>1e12) errors.push('مبلغ هزینه‌ی جانبی «'+(String(e.name||'').trim()||'بدون نام')+'» بیش از حد بزرگ است؛ لطفاً عدد را بررسی کنید.');
   });
   return {errors,warnings};
 }
@@ -2599,7 +2737,7 @@ function renderSettings(){
 function lastBackupText(st){
   const d=st.days;
   const t=(d==null) ? 'نامشخص' : (d<=0 ? 'امروز' : (d===1 ? 'دیروز' : fmtInt(d)+' روز پیش'));
-  return t+(st.kind==='share' ? ' (ارسال‌شده)' : '');
+  return t;
 }
 function renderBackupUI(){
   const box=document.getElementById('bk-status'); if(!box) return;
@@ -2613,10 +2751,6 @@ function renderBackupUI(){
   if(storageLow) html+='<br>⚠️ حافظه‌ی مرورگر کم است؛ ساختن نسخه‌های ایمنی خودکار فعلاً متوقف شده. حتماً فایل پشتیبان بگیرید.';
   box.className=cls;
   box.innerHTML='<span class="bk-ic" aria-hidden="true">'+ic+'</span><div>'+html+'</div>';
-  const note=document.getElementById('share-note');
-  if(note) note.textContent = shareSupported()
-    ? 'صفحه‌ی اشتراک‌گذاری گوشی باز می‌شه؛ مثلاً «تلگرام» و بعد «پیام‌های ذخیره‌شده» (Saved Messages) رو انتخاب کنید تا فایل همیشه توی تلگرام خودتون بمونه.'
-    : 'این مرورگر ارسال مستقیم فایل را پشتیبانی نمی‌کند. اول «ذخیره‌ی فایل پشتیبان» را بزنید و بعد فایل را از پوشه‌ی دانلودها برای تلگرام یا واتساپ بفرستید.';
 }
 function backupBannerHtml(st){
   const title = st.level==='never' ? '⚠️ هنوز از اطلاعاتتون پشتیبان نگرفته‌اید' : '⚠️ وقتشه پشتیبان بگیرید';
@@ -2625,7 +2759,6 @@ function backupBannerHtml(st){
     : 'از آخرین پشتیبان ('+lastBackupText(st)+') '+fmtInt(st.changes)+' تغییر ثبت شده که توی فایل پشتیبان نیست.';
   return '<div class="bnr warn" role="region" aria-label="یادآوری پشتیبان"><span class="bnr-t">'+title+'</span><p>'+why+'</p><div class="bnr-btns">'+
     '<button type="button" class="btn sm" onclick="downloadBackup()">💾 ذخیره‌ی پشتیبان</button>'+
-    (shareSupported()?'<button type="button" class="btn sm outline" onclick="shareBackup()">📤 ارسال (تلگرام و...)</button>':'')+
     '<button type="button" class="btn sm ghost" onclick="snoozeBackupReminder()">بعداً</button></div></div>';
 }
 function installBannerHtml(){
@@ -2831,10 +2964,10 @@ function triggerDownload(blob, fname){
 async function blockedBackupNotice(){
   await showDialog({type:'warning',title:'فعلاً پشتیبان‌گیری ممکن نیست',message:'اطلاعات ذخیره‌شده مشکل دارد و چیزی برای پشتیبان‌گیری سالم نیست. اول «بازیابی از فایل پشتیبان» یا «نسخه‌های خودکار» را امتحان کنید.',primary:{label:'باشه'}});
 }
-/* تصمیم مالک برنامه (۰.۴.۲): بعد از ذخیره/ارسال پشتیبان هیچ پرسشی نمی‌پرسیم (برای کاربران مسن گیج‌کننده بود). «پشتیبان گرفته شد» همان لحظه‌ی
-   ذخیره/تحویل فایل ثبت می‌شه. مرورگر نمی‌گه فایل «واقعاً» ذخیره یا پیام «واقعاً» ارسال شد؛ پس یادآوری‌های بعدی (تعداد تغییر و تعداد روز)
-   سر جاشان هستند و نسخه‌های ایمنی خودکار هم جدا از این کار می‌کنند. */
-async function downloadBackup(){                // «ذخیره‌ی فایل در گوشی»: فقط فایل رو توی حافظه‌ی گوشی ذخیره می‌کنه (جدا از اشتراک‌گذاری)
+/* تصمیم مالک برنامه (۰.۴.۲): بعد از ذخیره‌ی پشتیبان هیچ پرسشی نمی‌پرسیم (برای کاربران مسن گیج‌کننده بود). «پشتیبان گرفته شد» همان لحظه‌ی
+   ذخیره‌ی فایل ثبت می‌شه و پیام کوتاهی می‌گه فایل کجاست. مرورگر نمی‌گه فایل «واقعاً» ذخیره شد؛ پس یادآوری‌های بعدی (تعداد تغییر و تعداد روز)
+   سر جاشان هستند و نسخه‌های ایمنی خودکار هم جدا از این کار می‌کنند. (۰.۴.۴: اشتراک‌گذاری مستقیم حذف شد؛ پشتیبان فقط همین یک راه را دارد.) */
+async function downloadBackup(){                // «ذخیره‌ی فایل در گوشی»: فایل را توی حافظه‌ی گوشی ذخیره می‌کنه
   if(storageBlocked){ await blockedBackupNotice(); return false; }
   try{
     triggerDownload(new Blob([backupPayload()],{type:'application/json'}), backupFileName('.json'));
@@ -2842,54 +2975,10 @@ async function downloadBackup(){                // «ذخیره‌ی فایل د
     await showDialog({type:'error',title:'فایل پشتیبان ساخته نشد',message:'متأسفانه فایل پشتیبان ساخته نشد. دوباره امتحان کنید.',primary:{label:'باشه'}});
     return false;
   }
-  markBackedUp('file');
+  markBackedUp();
   renderBackupUI(); renderTopBanners();
   toast('فایل پشتیبان ذخیره شد ✓ (معمولاً در پوشه‌ی «دانلودها»)');
   return true;
-}
-function shareSupported(){
-  try{
-    if(typeof navigator==='undefined' || typeof navigator.share!=='function' || typeof navigator.canShare!=='function' || typeof File!=='function') return false;
-    return !!(navigator.canShare({files:[new File(['{}'],'t.json',{type:'application/json'})]}) || navigator.canShare({files:[new File(['{}'],'t.json.txt',{type:'text/plain'})]}));
-  }catch(e){ return false; }
-}
-function makeShareFile(){
-  // Chrome فقط چند نوع فایل رو برای اشتراک‌گذاری مجاز می‌دونه؛ اول .json، اگه نشد همون متن با پسوند .json.txt (قابل بازیابی است: نوع فایل مهم نیست)
-  const payload=backupPayload();
-  const f1=new File([payload], backupFileName('.json'), {type:'application/json'});
-  if(navigator.canShare({files:[f1]})) return f1;
-  const f2=new File([payload], backupFileName('.json.txt'), {type:'text/plain'});
-  if(navigator.canShare({files:[f2]})) return f2;
-  return null;
-}
-async function shareBackup(){                   // «اشتراک‌گذاری»: صفحه‌ی ارسال گوشی (تلگرام، واتساپ، ...)؛ جدا از ذخیره در گوشی
-  if(storageBlocked){ await blockedBackupNotice(); return 'blocked'; }
-  let file=null;
-  try{
-    // ساخت فایل باید همزمان (بدون await) و فوراً بعد از لمس کاربر انجام بشه؛ وگرنه مرورگر اجازه‌ی share نمی‌ده
-    if(typeof navigator.share==='function' && typeof navigator.canShare==='function' && typeof File==='function') file=makeShareFile();
-  }catch(e){ file=null; }
-  if(!file){
-    const go=await showDialog({type:'confirm',title:'ارسال مستقیم ممکن نیست',
-      message:'این مرورگر یا گوشی اجازه‌ی ارسال مستقیم فایل را نمی‌دهد.\nمی‌توانید فایل را در گوشی ذخیره کنید و بعد از پوشه‌ی «دانلودها» برای تلگرام یا واتساپ بفرستید.',
-      primary:{label:'ذخیره‌ی فایل در گوشی'},secondary:{label:'باشه'}});
-    if(go) await downloadBackup();
-    return 'unsupported';
-  }
-  try{
-    await navigator.share({files:[file], title:'پشتیبان حساب‌گر قنادی'});
-  }catch(e){
-    if(e && e.name==='AbortError') return 'cancelled';           // کاربر خودش بست؛ خطا نیست
-    const go=await showDialog({type:'warning',title:'ارسال انجام نشد',
-      message:'ارسال فایل انجام نشد. می‌توانید فایل را در گوشی ذخیره کنید و بعد از پوشه‌ی «دانلودها» برای تلگرام یا واتساپ بفرستید.',
-      primary:{label:'ذخیره‌ی فایل در گوشی'},secondary:{label:'بیخیال'}});
-    if(go) await downloadBackup();
-    return 'failed';
-  }
-  markBackedUp('share');                        // موفقیتِ navigator.share یعنی «کاربر مقصد را انتخاب کرد»، نه لزوماً «پیام رفت»
-  renderBackupUI(); renderTopBanners();
-  toast('فایل پشتیبان ارسال شد ✓');
-  return 'ok';
 }
 function pickRestoreFile(){ document.getElementById('restore-file').click(); }
 function keepCorruptCopy(){                     // نسخه‌ی خراب‌شده قبل از هر جایگزینی جدا نگه داشته می‌شه (برای تعمیر احتمالی)
@@ -3239,6 +3328,23 @@ async function checkForUpdate(){
     if(swRegistration){ try{ await swRegistration.update(); }catch(e){} }
     showUpdateOffer();
   }
+}
+/* دکمه‌ی «🔄 بررسی بروزرسانی» (تنظیمات ← درباره برنامه، ۰.۴.۴): کاربر خودش می‌خواهد بداند نسخه‌ی تازه‌تری هست یا نه. */
+async function manualCheckUpdate(){
+  const btn=document.getElementById('upd-check-btn');
+  if(btn){ btn.disabled=true; btn.textContent='در حال بررسی…'; }
+  lastUpdateCheck=Date.now();
+  let info=null;
+  try{ info=await fetchVersionInfo(); }catch(e){ info=null; }
+  if(btn){ btn.disabled=false; btn.textContent='🔄 بررسی بروزرسانی'; }
+  if(!info){ toast('بررسی انجام نشد؛ اتصال اینترنت را نگاه کنید و دوباره امتحان کنید.'); return 'offline'; }
+  if(compareVersions(info.version, APP_VERSION)>0){
+    if(swRegistration){ try{ await swRegistration.update(); }catch(e){} }
+    showUpdateOffer();
+    return 'available';
+  }
+  toast('برنامه به‌روز است ✓');
+  return 'current';
 }
 function maybeCheckUpdate(){                    // برنامه‌ی نصب‌شده ممکنه روزها در حافظه بمونه؛ هر بار که برمی‌گردیم (حداکثر هر ۳۰ دقیقه) نسخه‌ی جدید رو چک می‌کنیم
   if(Date.now()-lastUpdateCheck>30*60*1000) checkForUpdate().catch(function(){});
