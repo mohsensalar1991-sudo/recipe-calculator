@@ -550,6 +550,11 @@ select,select.inp{-webkit-appearance:none;appearance:none;background-image:var(-
 
     <button class="btn" onclick="saveProduct()">ذخیره محصول</button>
     <div style="height:10px"></div>
+    <div id="prod-copy-wrap" class="hidden">
+      <button type="button" class="btn add" onclick="copyProduct()">📄 ساخت محصول مشابه</button>
+      <div class="btn-note">یک فرمِ تازه با همین مواد و هزینه‌ها باز می‌شود؛ این محصول تغییر نمی‌کند.</div>
+      <div style="height:14px"></div>
+    </div>
     <button class="btn danger hidden" id="prod-del-btn" onclick="deleteProduct()">حذف این محصول</button>
   </div>
 </div>
@@ -660,7 +665,7 @@ const STALE_DAYS = 60;
 const PROFIT_MAX = 150;       // یک قانون واحد؛ Slider، Validation و Restore همه از همین استفاده می‌کنن.
                                // اینجا، کنار بقیه‌ی ثابت‌های پایه، تعریف می‌شه — نه پایین‌تر از boot() —
                                // چون sanitizeState از همین الان (در جریان خودِ boot) بهش نیاز داره.
-const APP_VERSION = '0.4.4';          // نسخه‌ی برنامه (Semantic Versioning) — فقط همین یک‌جا تعریف می‌شه
+const APP_VERSION = '0.4.6';          // نسخه‌ی برنامه (Semantic Versioning) — فقط همین یک‌جا تعریف می‌شه
 const SCHEMA_VERSION = 2;             // نسخه‌ی ساختار داده — از APP_VERSION جداست
 const APP_ID = 'cake-price-calculator';
 const KEY_STATE = 'cc_state_v2';
@@ -2234,13 +2239,15 @@ function renderProducts(){
   });
 }
 let editingProduct=null;
-function openProductEditor(id, draft){
-  let src=null;
-  if(id){ src=products.find(x=>x.id===id); if(!src) return; }
-  document.getElementById('prod-del-btn').classList.toggle('hidden', !id);
-  document.getElementById('prod-del-icon').classList.toggle('hidden', !id);
-  document.getElementById('prod-modal-title').textContent = id? 'ویرایش محصول':'محصول جدید';
-  editingProduct = src ? JSON.parse(JSON.stringify(src)) : {id:null,name:'',items:[],extras:[],finalWeight:0,profit:30};
+/* پرکردنِ فرمِ محصول با یک محصول (ذخیره‌شده یا تازه)؛ هم هنگام باز کردن فرم و هم هنگام «ساخت محصول مشابه» (همان فرمِ باز، بدون بستن و باز کردن) صدا زده می‌شه.
+   محصولِ دارای id = ذخیره‌شده (دکمه‌ی حذف و «محصول مشابه» دیده می‌شن)؛ بدون id = محصولِ جدید. */
+function fillProductEditor(obj){
+  const saved=!!obj.id;
+  document.getElementById('prod-del-btn').classList.toggle('hidden', !saved);
+  document.getElementById('prod-del-icon').classList.toggle('hidden', !saved);
+  document.getElementById('prod-copy-wrap').classList.toggle('hidden', !saved);
+  document.getElementById('prod-modal-title').textContent = saved? 'ویرایش محصول':'محصول جدید';
+  editingProduct = JSON.parse(JSON.stringify(obj));
   if(!Array.isArray(editingProduct.extras)) editingProduct.extras=[];
   document.getElementById('prod-name').value=editingProduct.name;
   document.getElementById('prod-weight').value=editingProduct.finalWeight||'';
@@ -2251,8 +2258,39 @@ function openProductEditor(id, draft){
   document.getElementById('qty-result').innerHTML='';
   renderIngList(); renderExtras(); renderProductResult();
   modalSigs['modal-product']=productSig();                      // «امضا»ی حالت اولیه (قبل از اعمال پیش‌نویس) برای تشخیص تغییر ذخیره‌نشده
+}
+function openProductEditor(id, draft){
+  let src=null;
+  if(id){ src=products.find(x=>x.id===id); if(!src) return; }
+  fillProductEditor(src || {id:null,name:'',items:[],extras:[],finalWeight:0,profit:30});
   openModal('modal-product');
   if(draft) applyDraftToEditor(draft);
+}
+/* «ساخت محصول مشابه» (۰.۴.۵، ایده‌ی I-08؛ تصمیم مالک): از محصولِ ذخیره‌شده‌ای که الان باز است، یک فرمِ «محصول جدید» با همان مواد، هزینه‌های جانبی، وزن
+   و سود می‌سازد (نام: «… (کپی)»). تا کاربر «ذخیره» نزند هیچ چیزی ذخیره نمی‌شه و محصول اصلی دست نمی‌خورد. هیچ تغییری در موتور محاسبه نیست. */
+const COPY_SUFFIX=' (کپی)';
+const NAME_MAX=150;                                             // همان سقفِ کادر «نام محصول» (maxlength)
+function makeProductCopy(p){                                    // فقط داده می‌سازد؛ چیزی را ذخیره نمی‌کند
+  const nm=String(p.name||'').trim();
+  return {id:null,
+    name:nm.slice(0,NAME_MAX-COPY_SUFFIX.length)+COPY_SUFFIX,
+    items:(p.items||[]).map(function(it){ return {materialId:it.materialId, amount:it.amount, unit:it.unit}; }),
+    extras:(p.extras||[]).map(function(e){ return {id:newId(), name:String(e.name||''), amount:e.amount, mode:e.mode==='scale'?'scale':'fixed'}; }),
+    finalWeight:p.finalWeight, profit:p.profit};
+}
+let copyGuardTimer=null;
+function copyProduct(){
+  const src=(editingProduct && editingProduct.id) ? products.find(function(x){ return x.id===editingProduct.id; }) : null;
+  if(!src) return;
+  if(isDirty('modal-product')){ toast('اول تغییراتی که داده‌اید را ذخیره کنید؛ بعد می‌توانید از این محصول یک نسخه‌ی مشابه بسازید.'); return; }
+  clearDraft();                                                  // فرم تمیز است؛ پیش‌نویسِ قدیمیِ محصولِ اصلی (اگه مونده) با فرمِ تازه معنی نداره (۰.۴.۶)
+  fillProductEditor(makeProductCopy(src));
+  let sh=null; try{ const ov=document.getElementById('modal-product'); sh=(ov && ov.querySelector) ? ov.querySelector('.sheet') : null; }catch(e){}
+  if(sh){                                                       // بالای فرمِ تازه؛ و ~۰.۴ ثانیه لمس‌ناپذیر تا لمسِ دومِ سریع (دوبار زدنِ دکمه) به چیزِ دیگری از فرمِ تازه نخورد
+    sh.scrollTop=0; sh.style.pointerEvents='none';
+    clearTimeout(copyGuardTimer); copyGuardTimer=setTimeout(function(){ sh.style.pointerEvents=''; },400);
+  }
+  toast('نسخه‌ی مشابه ساخته شد. نام را عوض کنید و «ذخیره» بزنید.');
 }
 /* ---- لیست «مواد لازم»: هر ماده یک کارت دوخطی؛ نام کامل در خط اول، مقدار/واحد و هزینه در خط دوم ---- */
 function ingIconOf(m){ const c=CATEGORIES.find(x=>x.id===(m.category||'other')); return c?c.icon:'🔸'; }
@@ -2432,6 +2470,9 @@ function pickerRow(m){
     '<span class="div"></span><select aria-label="واحد مصرف" id="pk-unit-'+m.id+'" onchange="pkSet(\''+m.id+'\',\'unit\',this.value)">'+unitOptions(d.unit||defUnit,m.unit)+'</select></span>'+
     '<button type="button" class="btn sm" onclick="addIng(\''+m.id+'\')">افزودن</button></div></div>';
 }
+/* راهنمای «چیزی پیدا نشد» (۰.۴.۵، ایده‌ی I-03 در شکل سبک؛ تصمیم مالک): فقط یک جمله است. ساختن ماده از داخل همین فهرست عمداً نیست:
+   فرم ماده زیر فهرست باز می‌شد و دیده نمی‌شد (پروژه‌ی جدا، MANIFEST §۱۳). */
+const PICKER_MISSING_HINT='ماده‌ی مورد نظرتان در فهرست نیست؟ اول آن را از تب «مواد اولیه» اضافه کنید، بعد برگردید و انتخابش کنید.';
 function renderPicker(){
   const q=normFa(document.getElementById('picker-search').value||'');
   const list=document.getElementById('picker-list');
@@ -2441,7 +2482,7 @@ function renderPicker(){
   }
   const byName=function(a,b){ return a.name.localeCompare(b.name,'fa'); };
   const filtered=materials.filter(m=>!q || normFa(m.name).indexOf(q)!==-1);
-  if(filtered.length===0){ list.innerHTML='<div class="empty">چیزی پیدا نشد.</div>'; return; }
+  if(filtered.length===0){ list.innerHTML='<div class="empty">چیزی پیدا نشد.<br>'+PICKER_MISSING_HINT+'</div>'; return; }
   let html='';
   if(q){ filtered.slice().sort(byName).forEach(m=>{ html+=pickerRow(m); }); }
   else{
@@ -2478,7 +2519,8 @@ function scheduleDraftSave(){ if(draftTimer) clearTimeout(draftTimer); draftTime
 function saveDraftNow(){
   if(draftTimer){ clearTimeout(draftTimer); draftTimer=null; }
   try{
-    if(!modalOpen('modal-product') || !editingProduct || !isDirty('modal-product')) return;
+    if(!modalOpen('modal-product') || !editingProduct) return;
+    if(!isDirty('modal-product')){ lsRemove(KEY_DRAFT); return; }   // فرم دوباره مثلِ نسخه‌ی ذخیره‌شده است (یا کپیِ تازه‌ی دست‌نخورده): پیش‌نویسِ قدیمی دیگر معنی ندارد و بعد از بسته‌شدنِ ناگهانیِ برنامه نباید پیشنهاد بشه (۰.۴.۶)
     const pr=parseInt(document.getElementById('prod-profit').value,10);
     lsSet(KEY_DRAFT, JSON.stringify({v:1,app:APP_ID,at:new Date().toISOString(),pid:editingProduct.id||null,
       name:String(document.getElementById('prod-name').value||''), weight:String(document.getElementById('prod-weight').value||''),
