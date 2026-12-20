@@ -4313,7 +4313,8 @@ console.log('RISK-01 — saveRiskCopy / saveRiskCopyRaw partial failure side eff
   check('RISK-01', 'saveRiskCopy با شکست نوشتن risk0 → false', ok, false);
   check('RISK-01', 'CHARACTERIZATION: risk1 با نسخه‌ی قبلی risk0 جایگزین شد (rotation انجام شد)', ctx.__localStorage.getItem('cc_auto_risk1'), oldRisk0);
   check('RISK-01', 'CHARACTERIZATION: risk0 همان مقدار قبلی مانده (نسخه‌ی جدید ذخیره نشد)', ctx.__localStorage.getItem('cc_auto_risk0'), oldRisk0);
-  check('RISK-01', 'CHARACTERIZATION: نسخه‌های روزانه و آخرین در cleanup حذف شدند', ['cc_auto_last', 'cc_auto_day0', 'cc_auto_day1', 'cc_auto_day2'].every((k) => ctx.__localStorage.getItem(k) === null), true);
+  check('RISK-01', 'CHARACTERIZATION: نسخه‌های آخرین و روزهای قدیمی‌تر (day1/day2) در cleanup حذف شدند', ['cc_auto_last', 'cc_auto_day1', 'cc_auto_day2'].every((k) => ctx.__localStorage.getItem(k) === null), true);
+  check('RISK-01', 'CHARACTERIZATION: نسخه‌ی ابتدای امروز (cc_auto_day0) در cleanup حفظ می‌شود', ctx.__localStorage.getItem('cc_auto_day0'), dayDoc);
   check('RISK-01', 'CHARACTERIZATION: risk1 قبلی (قدیمی یک) از دست رفت', ctx.__localStorage.getItem('cc_auto_risk1') !== oldRisk1, true);
   check('RISK-01', 'saveRiskCopy خطا پرتاب نکرد و storageLow را تغییر نداد', ctx.__eval('storageLow'), false);
 
