@@ -123,9 +123,17 @@ function makeFakeIDB() {
 
 function loadEngine(seedStorage, fetchImpl, opts) {
   opts = opts || {};
+  // Test-only helper: fake migrations can be registered before boot() runs (isolated per context)
+  let source = js;
+  if (opts.migrations) {
+    const mark = 'const SCHEMA_MIGRATIONS = {};';
+    if (source.indexOf(mark) === -1) throw new Error('test harness: SCHEMA_MIGRATIONS marker not found in index.html');
+    source = source.replace(mark, mark + ' if(window.__TEST_MIGRATIONS__) Object.assign(SCHEMA_MIGRATIONS, window.__TEST_MIGRATIONS__);');
+  }
   const localStorage = freshLocalStorage(seedStorage);
   const sessionStorage = freshLocalStorage(opts.sessionSeed);          // حافظه‌ی «نشست» (برای تلاشِ یک‌باره‌ی بارگذاری مجدد در بروزرسانی)
   if (opts.brokenStorage) ['getItem', 'setItem', 'removeItem'].forEach((k) => { localStorage[k] = () => { throw new Error('SecurityError'); }; });
+  if (opts.storageSetup) opts.storageSetup(localStorage, sessionStorage);
   const elRegistry = {};
   // --- تایمر مجازی: هیچ‌چیز خودبه‌خود اجرا نمی‌شه؛ تست با __runTimers() جلو می‌بره ---
   let timerSeq = 0, vclock = 0;
@@ -204,9 +212,10 @@ function loadEngine(seedStorage, fetchImpl, opts) {
     scrollTo() {},
   };
   if (opts.indexedDB) context.indexedDB = opts.indexedDB;
+  if (opts.migrations) context.__TEST_MIGRATIONS__ = opts.migrations;
   context.window = context;
   vm.createContext(context);
-  vm.runInContext(js, context);
+  vm.runInContext(source, context);
   // نکته‌ی فنی vm: بایندینگ‌های سطح‌بالای const/let (برخلاف var/function) به‌صورت خودکار پراپرتی
   // روی شیء context نمی‌شن، ولی در فراخوانی‌های بعدی vm.runInContext روی همون context قابل
   // دسترسی‌ان (محیط لغوی سطح‌بالا مشترکه) — برای تست از همین راه چندتا const لازم رو بیرون می‌کشیم.
@@ -3984,6 +3993,384 @@ console.log('--- هم‌خوانی مستندات (CHANGELOG / MANIFEST / DATA_S
     const claim = squash(changelog).match(/(\d+)\+\s*تست/);
     if (claim) check('Docs', 'CHANGELOG: تعداد کل تست‌ها (' + (pass + fail + 1) + ') از «' + claim[1] + '+» کمتر نیست', pass + fail + 1 >= Number(claim[1]), true);
   }
+}
+
+/* =========================== Stage 2A — داده‌سالم‌بودن و اتمیک‌بودن ===========================
+   فقط آزمون؛ هیچ تغییر رفتاری در برنامه ایجاد نشده.
+   برچسب «CHARACTERIZATION» یعنی رفتار فعلیِ برنامه ثبت می‌شود، نه تأیید درست/ایمن بودن آن.
+   نوشتن ناقص/ناموفق localStorage در این آزمون‌ها شبیه‌سازی تزریق خطاست، نه ادعا درباره‌ی
+   اتمیک‌بودن مرورگر واقعی. */
+console.log('--- Stage 2A: data safety, migration, rollback, backup preservation ---');
+{
+const S2A_KEY = 'cc_state_v2';
+const s2aState1 = (savedAt, over) => JSON.stringify(Object.assign({
+  app: 'cake-price-calculator', appVersion: '0.3.1', schemaVersion: 1,
+  savedAt: savedAt || '2026-10-01T10:00:00.000Z',
+  materials: [{ id: 'm1', name: 'ماده‌ی قدیمی', category: 'flour', price: 100000, amount: 1, unit: 'kg', density: 0, densitySrc: null, updatedAt: '2026-09-01', priceUpdatedAt: '2026-09-01', priceHistory: [] }],
+  products: [{ id: 'p1', name: 'محصول قدیمی', items: [{ materialId: 'm1', amount: 100, unit: 'g' }], extras: [], finalWeight: 500, profit: 30 }],
+}, over || {}));
+const s2aAutoDoc = (why, note, raw, m, p) => JSON.stringify({
+  app: 'cake-price-calculator', kind: 'auto-copy', why: why, note: note || '',
+  at: '2026-10-01T00:00:00.000Z', day: '2026-10-01', counts: { m: m, p: p }, raw: raw,
+});
+const s2aDialogTitle = (ctx) => (ctx.__dialog() || {}).title || null;
+
+/* ---------- MIG-01: مهاجرت کامل از schema 1 به 2 هنگام بوت + پشتیبان قبل از مهاجرت ---------- */
+console.log('MIG-01 — end-to-end boot migration with pre-migration backup');
+{
+  check('MIG-01', 'پیش‌شرط تست: نشانگر SCHEMA_MIGRATIONS در index.html هست', js.indexOf('const SCHEMA_MIGRATIONS = {};') !== -1, true);
+  const legacyRaw = s2aState1('2026-10-01T10:00:00.000Z');
+  let migrationCalls = 0;
+  const ctx = loadEngine({ [S2A_KEY]: legacyRaw }, null, {
+    migrations: {
+      1: (d) => {
+        migrationCalls++;
+        return Object.assign({}, d, {
+          schemaVersion: 2,
+          products: d.products.map((p) => Object.assign({}, p, { name: p.name + ' (migrated)' })),
+        });
+      },
+    },
+  });
+  check('MIG-01', 'migration دقیقاً یک بار اجرا شد', migrationCalls, 1);
+  check('MIG-01', 'bootStatus = migrated', ctx.__eval('bootStatus'), 'migrated');
+  check('MIG-01', 'storageBlocked = false', ctx.storageBlocked, false);
+  check('MIG-01', 'مواد و محصولات مهاجرت‌شده بارگذاری شدند', ctx.materials.length === 1 && ctx.products.length === 1, true);
+  check('MIG-01', 'نتیجه‌ی migration در حافظه اعمال شد', ctx.products[0].name, 'محصول قدیمی (migrated)');
+  const main = JSON.parse(ctx.__rawState());
+  check('MIG-01', 'رکورد جدید با schemaVersion=2 نوشته شد', main.schemaVersion, 2);
+  check('MIG-01', 'savedAt رکورد جدید معتبر است', typeof main.savedAt === 'string' && main.savedAt.length > 0, true);
+  check('MIG-01', 'رکورد اصلی حاوی محصول مهاجرت‌شده است', main.products[0].name, 'محصول قدیمی (migrated)');
+  const backupRaw = ctx.__localStorage.getItem('cc_state_pre_migration_backup');
+  const pre = backupRaw ? JSON.parse(backupRaw) : null;
+  check('MIG-01', 'پشتیبان قبل از مهاجرت ساخته شد', !!pre, true);
+  check('MIG-01', 'پشتیبان، رکورد خام اصلی را بایت‌به‌بایت نگه داشت', pre && pre.raw === legacyRaw, true);
+  check('MIG-01', 'اطلاعات پشتیبان قبل از مهاجرت درست است', pre && pre.reason === 'pre-migration' && pre.fromSchemaVersion === 1 && pre.toSchemaVersion === 2 && pre.app === 'cake-price-calculator', true);
+  check('MIG-01', 'پشتیبان قبل از مهاجرت بعد از persist بوت هم می‌ماند', ctx.__localStorage.getItem('cc_state_pre_migration_backup'), backupRaw);
+  check('MIG-01', 'lastPersistError پاک است', ctx.__eval('lastPersistError'), null);
+  check('MIG-01', 'هیچ پنجره‌ی خطایی در بوت نمایش داده نشد', s2aDialogTitle(ctx), null);
+  await ctx.__flush();
+  check('MIG-01', 'هیچ خطای تایمری رخ نداد', ctx.__timerErrors.length, 0);
+}
+
+/* ---------- MIG-02: شکست مهاجرت هنگام بوت، رکورد اصلی را دست‌نخورده نگه می‌دارد ---------- */
+console.log('MIG-02 — migration failures block writes and preserve original raw');
+{
+  const cases = [
+    { name: 'throw', migrations: { 1: () => { throw new Error('boom'); } }, err: 'migration-threw' },
+    { name: 'missing', migrations: { 0: (d) => Object.assign({}, d, { schemaVersion: 2 }) }, err: 'migration-missing' },
+    { name: 'bad-result', migrations: { 1: () => null }, err: 'migration-bad-result' },
+    { name: 'no-progress', migrations: { 1: (d) => Object.assign({}, d, { schemaVersion: 1 }) }, err: 'migration-no-progress' },
+  ];
+  for (const c of cases) {
+    const legacyRaw = s2aState1('2026-10-01T10:00:00.000Z');
+    const ctx = loadEngine({ [S2A_KEY]: legacyRaw }, null, { migrations: c.migrations });
+    check('MIG-02', c.name + ': bootStatus = corrupt', ctx.__eval('bootStatus'), 'corrupt');
+    check('MIG-02', c.name + ': storageBlocked = true', ctx.storageBlocked, true);
+    check('MIG-02', c.name + ': storageCorruptRaw رکورد خام اصلی است', ctx.__eval('storageCorruptRaw'), legacyRaw);
+    check('MIG-02', c.name + ': storageBlockNewer = false', ctx.__eval('storageBlockNewer'), false);
+    check('MIG-02', c.name + ': رکورد اصلی دست‌نخورده است', ctx.__rawState(), legacyRaw);
+    check('MIG-02', c.name + ': پنجره‌ی خطای بوت نمایش داده شد', s2aDialogTitle(ctx), 'اطلاعات ذخیره‌شده مشکل دارد');
+    const backup = ctx.__localStorage.getItem('cc_state_pre_migration_backup');
+    const parsed = backup ? JSON.parse(backup) : null;
+    check('MIG-02', c.name + ': پشتیبان قبل از مهاجرت خام اصلی را دارد', parsed && parsed.raw === legacyRaw && parsed.reason === 'pre-migration', true);
+    check('MIG-02', c.name + ': migrateState علت را گزارش می‌دهد', ctx.migrateState(JSON.parse(legacyRaw)).error, c.err);
+    check('MIG-02', c.name + ': persist در حالت بلاک false می‌دهد', ctx.persist(), false);
+    check('MIG-02', c.name + ': دلیل persist = blocked', ctx.__eval('lastPersistError'), 'blocked');
+    check('MIG-02', c.name + ': رکورد اصلی بعد از persist بلاک‌شده هم دست‌نخورده است', ctx.__rawState(), legacyRaw);
+    check('MIG-02', c.name + ': هیچ نسخه‌ی خودکاری ساخته نشد', ctx.__localStorage.getItem('cc_auto_last') === null && ctx.__localStorage.getItem('cc_auto_day0') === null, true);
+    await dismissBoot(ctx);
+  }
+  await new Promise((r) => setImmediate(r));
+}
+
+/* ---------- MIG-03: داده‌ی خروجیِ نامعتبرِ مهاجرت نباید جایگزین رکورد اصلی شود ---------- */
+console.log('MIG-03 — post-migration validation failure keeps original raw and backup');
+{
+  const legacyRaw = s2aState1('2026-10-01T10:00:00.000Z');
+  const ctx = loadEngine({ [S2A_KEY]: legacyRaw }, null, {
+    migrations: {
+      1: (d) => Object.assign({}, d, {
+        schemaVersion: 2,
+        materials: [{ id: 'm1', name: 'خراب', category: 'flour', price: 0, amount: 1, unit: 'kg', density: 0, densitySrc: null, updatedAt: '2026-09-01', priceUpdatedAt: '2026-09-01', priceHistory: [] }],
+        products: [],
+      }),
+    },
+  });
+  check('MIG-03', 'bootStatus = corrupt (اعتبارسنجی بعد از migration شکست خورد)', ctx.__eval('bootStatus'), 'corrupt');
+  check('MIG-03', 'storageBlocked = true', ctx.storageBlocked, true);
+  check('MIG-03', 'storageCorruptRaw رکورد خام اصلی است', ctx.__eval('storageCorruptRaw'), legacyRaw);
+  check('MIG-03', 'رکورد اصلی دست‌نخورده است', ctx.__rawState(), legacyRaw);
+  check('MIG-03', 'هیچ داده‌ی نیمه‌مهاجرت‌شده‌ای در حافظه بارگذاری نشد', ctx.materials.length === 0 && ctx.products.length === 0, true);
+  check('MIG-03', 'پنجره‌ی خطای بوت نمایش داده شد', s2aDialogTitle(ctx), 'اطلاعات ذخیره‌شده مشکل دارد');
+  const backupRaw = ctx.__localStorage.getItem('cc_state_pre_migration_backup');
+  const pre = backupRaw ? JSON.parse(backupRaw) : null;
+  check('MIG-03', 'پشتیبان قبل از مهاجرت خام اصلی را دارد', pre && pre.raw === legacyRaw && pre.reason === 'pre-migration', true);
+  check('MIG-03', 'persist blocked است', ctx.persist(), false);
+  check('MIG-03', 'دلیل persist = blocked', ctx.__eval('lastPersistError'), 'blocked');
+  await dismissBoot(ctx);
+}
+
+/* ---------- MIG-04: CHARACTERIZATION — مهاجرت با وجود شکست نوشتن پشتیبان ادامه می‌دهد ---------- */
+console.log('MIG-04 — characterization: migration proceeds if pre-migration backup cannot be saved');
+{
+  const legacyRaw = s2aState1('2026-10-01T10:00:00.000Z');
+  let backupWriteAttempts = 0;
+  const ctx = loadEngine({ [S2A_KEY]: legacyRaw }, null, {
+    migrations: { 1: (d) => Object.assign({}, d, { schemaVersion: 2 }) },
+    storageSetup: (ls) => {
+      ls._hooks.onSet = (k) => {
+        if (k === 'cc_state_pre_migration_backup') { backupWriteAttempts++; throw quotaError(); }
+      };
+    },
+  });
+  check('MIG-04', 'CHARACTERIZATION: migration با وجود شکست نوشتن پشتیبان انجام شد', ctx.__eval('bootStatus'), 'migrated');
+  check('MIG-04', 'پیش‌شرط: تلاش برای نوشتن پشتیبان انجام شد', backupWriteAttempts, 1);
+  check('MIG-04', 'CHARACTERIZATION: پشتیبان قبل از مهاجرت وجود ندارد (خطا بی‌صدا نادیده گرفته شد)', ctx.__localStorage.getItem('cc_state_pre_migration_backup'), null);
+  check('MIG-04', 'رکورد اصلی به نسخه‌ی ۲ نوشته شد', JSON.parse(ctx.__rawState()).schemaVersion, 2);
+  check('MIG-04', 'storageBlocked=false و خطای persist ثبت نشد', ctx.storageBlocked === false && ctx.__eval('lastPersistError') === null, true);
+  check('MIG-04', 'پنجره‌ی خطایی نمایش داده نشد', s2aDialogTitle(ctx), null);
+  await ctx.__flush();
+}
+
+/* ---------- MIG-05: بازیابی فایل پشتیبان قدیمی از مسیر migration ---------- */
+console.log('MIG-05 — backup import through migration');
+{
+  const ctx = loadEngine();
+  ctx.__SCHEMA_MIGRATIONS[1] = (d) => Object.assign({}, d, { schemaVersion: 2 });
+  const fileText = s2aState1('2026-10-01T10:00:00.000Z', { settings: { theme: 'dark', fontScale: 115, round: 5000 } });
+  const r = ctx.parseBackupText(fileText);
+  check('MIG-05', 'بازیابی فایل قدیمی از مسیر migration موفق است', r.ok, true);
+  check('MIG-05', 'داده‌ی مهاجرت‌شده با schemaVersion=2 خوانده شد', r.ok && r.state.schemaVersion, 2);
+  check('MIG-05', 'مواد و محصولات فایل قدیمی منتقل شدند', r.ok && r.state.materials.length === 1 && r.state.products.length === 1, true);
+  check('MIG-05', 'تنظیمات معتبر فایل قدیمی هم خوانده شد', r.ok && r.settings && r.settings.theme === 'dark' && r.settings.fontScale === 115 && r.settings.round === 5000, true);
+  check('MIG-05', 'import فایل، رکورد اصلی localStorage را تغییر نداد', ctx.__rawState(), null);
+  check('MIG-05', 'import فایل، پشتیبان قبل از مهاجرت نساخت (رفتار فعلی)', ctx.__localStorage.getItem('cc_state_pre_migration_backup'), null);
+
+  const c2 = loadEngine();
+  c2.__SCHEMA_MIGRATIONS[1] = () => { throw new Error('boom'); };
+  const r2 = c2.parseBackupText(s2aState1());
+  check('MIG-05', 'شکست migration در فایل → ok=false', r2.ok, false);
+  check('MIG-05', 'پیام خطای تبدیل نسخه‌ی قدیمی روشن است', r2.error, 'این فایل مربوط به نسخه‌ی قدیمی‌تری از برنامه است و تبدیل نشد');
+  check('MIG-05', 'شکست migration، رکورد اصلی را تغییر نمی‌دهد', c2.__rawState(), null);
+  check('MIG-05', 'شکست migration، پشتیبان migration نمی‌سازد', c2.__localStorage.getItem('cc_state_pre_migration_backup'), null);
+
+  const c3 = loadEngine();
+  c3.__SCHEMA_MIGRATIONS[1] = () => null;
+  const r3 = c3.parseBackupText(s2aState1());
+  check('MIG-05', 'نتیجه‌ی نامعتبر migration در فایل → ok=false', r3.ok, false);
+  check('MIG-05', 'خطای نتیجه‌ی نامعتبر هم پیام تبدیل قدیمی را می‌دهد', r3.error, 'این فایل مربوط به نسخه‌ی قدیمی‌تری از برنامه است و تبدیل نشد');
+}
+
+/* ---------- DRAFT-01: مهلت پیش‌نویس، زمان آینده، و تغییر ساعت ---------- */
+console.log('DRAFT-01 — draft timestamps, clock rollback, 7-day boundary');
+{
+  const ctx = loadEngine({ [S2A_KEY]: stateDoc(2, 1) });
+  const base = { v: 1, app: 'cake-price-calculator', pid: null, name: 'کیک تست', weight: '1000', profit: 30, items: [], extras: [] };
+  const putDraft = (obj) => ctx.__localStorage.setItem('cc_draft_v1', JSON.stringify(obj));
+
+  putDraft(Object.assign({}, base, { at: new Date(Date.now() + 3600000).toISOString() }));
+  check('DRAFT-01', 'CHARACTERIZATION: پیش‌نویس با زمان آینده (+۱ ساعت) خوانده نمی‌شود', ctx.readDraft(), null);
+  check('DRAFT-01', 'CHARACTERIZATION: پیش‌نویس با زمان آینده پاک می‌شود', ctx.__localStorage.getItem('cc_draft_v1'), null);
+
+  putDraft(Object.assign({}, base));
+  check('DRAFT-01', 'پیش‌نویس بدون at خوانده نمی‌شود', ctx.readDraft(), null);
+  check('DRAFT-01', 'پیش‌نویس بدون at پاک می‌شود', ctx.__localStorage.getItem('cc_draft_v1'), null);
+
+  putDraft(Object.assign({}, base, { at: 'not-a-date' }));
+  check('DRAFT-01', 'پیش‌نویس با at نامعتبر خوانده نمی‌شود', ctx.readDraft(), null);
+  check('DRAFT-01', 'پیش‌نویس با at نامعتبر پاک می‌شود', ctx.__localStorage.getItem('cc_draft_v1'), null);
+
+  putDraft(Object.assign({}, base, { at: new Date(Date.now() - 7 * 86400000 + 1000).toISOString() }));
+  const inside = ctx.readDraft();
+  check('DRAFT-01', 'پیش‌نویس ۷ روز منهای یک ثانیه هنوز خوانده می‌شود', !!inside && inside.name === 'کیک تست', true);
+  check('DRAFT-01', 'پیش‌نویس داخل محدوده پاک نمی‌شود', typeof ctx.__localStorage.getItem('cc_draft_v1'), 'string');
+  ctx.__localStorage.removeItem('cc_draft_v1');
+
+  putDraft(Object.assign({}, base, { at: new Date(Date.now() - 7 * 86400000 - 1000).toISOString() }));
+  check('DRAFT-01', 'پیش‌نویس ۷ روز به‌علاوه‌ی یک ثانیه خوانده نمی‌شود', ctx.readDraft(), null);
+  check('DRAFT-01', 'پیش‌نویس منقضی پاک می‌شود', ctx.__localStorage.getItem('cc_draft_v1'), null);
+}
+
+/* ---------- PERSIST-01: شکست rollback بعد از خطای verify (شبیه‌سازی تزریق خطا) ---------- */
+console.log('PERSIST-01 — rollback write failure after verify failure (failure-injection simulation)');
+{
+  const prevRaw = stateDoc(2, 1, '2026-10-01T10:00:00.000Z');
+  const ctx = loadEngine({ [S2A_KEY]: prevRaw });
+  ctx.materials[0].price = 999999;
+  let writes = 0;
+  // شبیه‌سازی تزریق خطا: نوشتن garble و سپس rollback ناموفق؛ ادعایی درباره‌ی اتمیک بودن مرورگر واقعی نیست.
+  ctx.__localStorage._hooks.onSet = (k) => {
+    if (k !== S2A_KEY) return;
+    writes++;
+    if (writes === 1) return 'garble';
+    if (writes === 2) throw quotaError();
+  };
+  const ok = ctx.persist();
+  const raw = ctx.__rawState();
+  check('PERSIST-01', 'persist false می‌دهد (نه ذخیره‌ی دروغین)', ok, false);
+  check('PERSIST-01', 'دلیل خطا = verify', ctx.__eval('lastPersistError'), 'verify');
+  check('PERSIST-01', 'CHARACTERIZATION: رکورد ذخیره‌شده همان نوشته‌ی ناقص/خراب مانده (rollback ناموفق بود)', raw !== prevRaw && raw.length === 10 && raw.indexOf('{"app":') === 0, true);
+  check('PERSIST-01', 'تلاش برای rollback انجام شد', writes, 2);
+  check('PERSIST-01', 'savedAt بارگذاری‌شده عوض نشد', ctx.__eval('loadedStamp'), '2026-10-01T10:00:00.000Z');
+  check('PERSIST-01', 'conflictDetected=false', ctx.__eval('conflictDetected'), false);
+  check('PERSIST-01', 'حافظه‌ی برنامه مقدار جدید را دارد (persist خودش rollback نمی‌کند)', ctx.materials[0].price, 999999);
+  check('PERSIST-01', 'نسخه‌ی خودکار جدیدی ساخته نشد', ctx.__localStorage.getItem('cc_auto_last'), null);
+  check('PERSIST-01', 'هیچ خطای تایمری/console رخ نداد', ctx.__timerErrors.length === 0 && ctx.__consoleErrors.length === 0, true);
+}
+
+/* ---------- PERSIST-02: بازیابی روی رکورد خراب با شکست persist ---------- */
+console.log('PERSIST-02 — restore on corrupt record, corrupt copy preserved, persist quota failure');
+{
+  const ctx = loadEngine({ [S2A_KEY]: 'broken{{' });
+  await dismissBoot(ctx);
+  let mainWrites = 0;
+  ctx.__localStorage._hooks.onSet = (k) => {
+    if (k === S2A_KEY) { mainWrites++; throw quotaError(); }
+  };
+  const p = ctx.handleRestoreText(stateDoc(3, 2));
+  await ctx.__flush();
+  check('PERSIST-02', 'ابتدا تأیید بازیابی پرسیده می‌شود', s2aDialogTitle(ctx), 'بازیابی اطلاعات');
+  await ctx.__answer(true);
+  await ctx.__flush(); await ctx.__flush();
+  check('PERSIST-02', 'بعد از شکست persist، پنجره‌ی «بازیابی انجام نشد» می‌آید', s2aDialogTitle(ctx), 'بازیابی انجام نشد');
+  if (ctx.__dialog()) await ctx.__answer(true);
+  const r = await p;
+  check('PERSIST-02', 'نتیجه‌ی نهایی = failed', r, 'failed');
+  check('PERSIST-02', 'رکورد خراب اصلی دست‌نخورده ماند', ctx.__rawState(), 'broken{{');
+  check('PERSIST-02', 'storageBlocked همچنان true است', ctx.storageBlocked, true);
+  check('PERSIST-02', 'storageCorruptRaw همان رکورد خراب است', ctx.__eval('storageCorruptRaw'), 'broken{{');
+  check('PERSIST-02', 'نسخه‌ی خراب قبل از تلاش جداگانه نگه داشته شد', ctx.__localStorage.getItem('cc_state_corrupt_backup'), 'broken{{');
+  check('PERSIST-02', 'حافظه‌ی برنامه به حالت قبلی برگشت (بدون مواد/محصول)', ctx.materials.length === 0 && ctx.products.length === 0, true);
+  check('PERSIST-02', 'loadedStamp به مقدار قبلی برگشت', ctx.__eval('loadedStamp'), null);
+  check('PERSIST-02', 'آخرین خطای persist = quota', ctx.__eval('lastPersistError'), 'quota');
+  check('PERSIST-02', 'CHARACTERIZATION: storageLow بعد از شکست true مانده', ctx.__eval('storageLow'), true);
+  check('PERSIST-02', 'چیزی به‌عنوان بازیابی موفق toast نشد', ctx.__el('toast').textContent.indexOf('اطلاعات بازیابی شد') === -1, true);
+  check('PERSIST-02', 'تلاش برای نوشتن رکورد اصلی انجام شد', mainWrites > 0, true);
+  await ctx.__flush();
+}
+
+/* ---------- FRESH-01: شروع با اطلاعات خالی وقتی نوشتن رکورد اصلی شکست می‌خورد ---------- */
+console.log('FRESH-01 — startFresh persist failure after corrupt copy preserved');
+{
+  const ctx = loadEngine({ [S2A_KEY]: 'broken{{' });
+  await dismissBoot(ctx);
+  let mainWrites = 0;
+  ctx.__localStorage._hooks.onSet = (k) => {
+    if (k === S2A_KEY) { mainWrites++; throw quotaError(); }
+  };
+  const p = ctx.startFresh();
+  await ctx.__flush();
+  check('FRESH-01', 'تأیید شروع با اطلاعات خالی', s2aDialogTitle(ctx), 'شروع با اطلاعات خالی');
+  await ctx.__answer(true);
+  await ctx.__flush(); await ctx.__flush();
+  check('FRESH-01', 'پنجره‌ی خطا بعد از شکست persist', s2aDialogTitle(ctx), 'ذخیره‌ی جدید فعلاً غیرفعال است');
+  if (ctx.__dialog()) await ctx.__answer(true);
+  await ctx.__flush(); await p;
+  check('FRESH-01', 'رکورد خراب اصلی دست‌نخورده ماند', ctx.__rawState(), 'broken{{');
+  check('FRESH-01', 'storageBlocked دوباره true شد', ctx.storageBlocked, true);
+  check('FRESH-01', 'نسخه‌ی خراب حفظ شد', ctx.__localStorage.getItem('cc_state_corrupt_backup'), 'broken{{');
+  check('FRESH-01', 'مواد و محصولات به حالت قبلی برگشتند', ctx.materials.length === 0 && ctx.products.length === 0, true);
+  check('FRESH-01', 'CHARACTERIZATION: storageLow بعد از شکست true مانده', ctx.__eval('storageLow'), true);
+  check('FRESH-01', 'آخرین خطای persist = quota', ctx.__eval('lastPersistError'), 'quota');
+  check('FRESH-01', 'پیام موفقیت «با اطلاعات خالی شروع شد» نمایش داده نشد', ctx.__el('toast').textContent.indexOf('با اطلاعات خالی شروع شد') === -1, true);
+  check('FRESH-01', 'تلاش برای نوشتن رکورد اصلی انجام شد', mainWrites > 0, true);
+}
+
+/* ---------- DELETE-01: CHARACTERIZATION — پاک کردن کامل با شکست persist ---------- */
+console.log('DELETE-01 — delete-all persist failure after safety copy (characterization)');
+{
+  const beforeRaw = stateDoc(3, 2, '2026-10-01T10:00:00.000Z');
+  const ctx = loadEngine({ [S2A_KEY]: beforeRaw });
+  ctx.__localStorage._hooks.onSet = (k) => { if (k === S2A_KEY) throw quotaError(); };
+  const p = ctx.confirmDeleteAll();
+  await ctx.__flush();
+  check('DELETE-01', 'پنجره‌ی خطای حافظه‌ی پر نمایش داده می‌شود', s2aDialogTitle(ctx), 'حافظه‌ی مرورگر پر است');
+  if (ctx.__dialog()) await ctx.__answer(true);
+  await ctx.__flush(); await p;
+  check('DELETE-01', 'اطلاعات در حافظه سالم است (۳ ماده، ۲ محصول)', ctx.materials.length === 3 && ctx.products.length === 2, true);
+  check('DELETE-01', 'رکورد اصلی بایت‌به‌بایت سالم است', ctx.__rawState(), beforeRaw);
+  check('DELETE-01', 'storageBlocked=false', ctx.storageBlocked, false);
+  check('DELETE-01', 'CHARACTERIZATION: storageLow بعد از شکست true مانده', ctx.__eval('storageLow'), true);
+  check('DELETE-01', 'CHARACTERIZATION: نسخه‌ی ایمنی ساخته‌شده در پاک‌سازی quota حذف شد', ctx.__localStorage.getItem('cc_auto_risk0'), null);
+  check('DELETE-01', 'CHARACTERIZATION: نسخه‌های روزانه/آخرین/risk1 هم حذف شدند', ['cc_auto_last', 'cc_auto_day0', 'cc_auto_day1', 'cc_auto_day2', 'cc_auto_risk1'].every((k) => ctx.__localStorage.getItem(k) === null), true);
+  check('DELETE-01', 'آخرین خطای persist = quota', ctx.__eval('lastPersistError'), 'quota');
+  check('DELETE-01', 'پیام موفقیت پاک شدن نمایش داده نشد', ctx.__el('toast').textContent.indexOf('همه اطلاعات پاک شد') === -1, true);
+  await ctx.__flush();
+}
+
+/* ---------- RISK-01: CHARACTERIZATION — اثرهای جانبی چرخش/پاک‌سازی در شکست نوشتن ---------- */
+console.log('RISK-01 — saveRiskCopy / saveRiskCopyRaw partial failure side effects (characterization)');
+{
+  const baseRaw = stateDoc(2, 1, '2026-10-01T10:00:00.000Z');
+  const oldRisk0 = s2aAutoDoc('risk', 'قدیمی صفر', stateDoc(1, 0), 1, 0);
+  const oldRisk1 = s2aAutoDoc('risk', 'قدیمی یک', stateDoc(0, 1), 0, 1);
+  const dayDoc = s2aAutoDoc('day', '', stateDoc(1, 1), 1, 1);
+  const lastDoc = s2aAutoDoc('last', '', stateDoc(1, 1), 1, 1);
+  const ctx = loadEngine({ [S2A_KEY]: baseRaw, cc_auto_risk0: oldRisk0, cc_auto_risk1: oldRisk1, cc_auto_day0: dayDoc, cc_auto_day1: dayDoc, cc_auto_day2: dayDoc, cc_auto_last: lastDoc });
+  ctx.__localStorage._hooks.onSet = (k) => { if (k === 'cc_auto_risk0') throw quotaError(); };
+  const ok = ctx.saveRiskCopy('نسخه‌ی جدید');
+  check('RISK-01', 'saveRiskCopy با شکست نوشتن risk0 → false', ok, false);
+  check('RISK-01', 'CHARACTERIZATION: risk1 با نسخه‌ی قبلی risk0 جایگزین شد (rotation انجام شد)', ctx.__localStorage.getItem('cc_auto_risk1'), oldRisk0);
+  check('RISK-01', 'CHARACTERIZATION: risk0 همان مقدار قبلی مانده (نسخه‌ی جدید ذخیره نشد)', ctx.__localStorage.getItem('cc_auto_risk0'), oldRisk0);
+  check('RISK-01', 'CHARACTERIZATION: نسخه‌های روزانه و آخرین در cleanup حذف شدند', ['cc_auto_last', 'cc_auto_day0', 'cc_auto_day1', 'cc_auto_day2'].every((k) => ctx.__localStorage.getItem(k) === null), true);
+  check('RISK-01', 'CHARACTERIZATION: risk1 قبلی (قدیمی یک) از دست رفت', ctx.__localStorage.getItem('cc_auto_risk1') !== oldRisk1, true);
+  check('RISK-01', 'saveRiskCopy خطا پرتاب نکرد و storageLow را تغییر نداد', ctx.__eval('storageLow'), false);
+
+  const ctx2 = loadEngine({ [S2A_KEY]: baseRaw, cc_auto_risk0: oldRisk0, cc_auto_risk1: oldRisk1, cc_auto_day0: dayDoc });
+  ctx2.__localStorage._hooks.onSet = (k) => { if (k === 'cc_auto_risk0') throw quotaError(); };
+  const ok2 = ctx2.saveRiskCopyRaw(stateDoc(3, 1), 'از رد کردن نسخه‌ی کمکی');
+  check('RISK-01', 'saveRiskCopyRaw با شکست نوشتن risk0 → false', ok2, false);
+  check('RISK-01', 'CHARACTERIZATION: saveRiskCopyRaw هم risk1 را از risk0 قبلی پر کرد', ctx2.__localStorage.getItem('cc_auto_risk1'), oldRisk0);
+  check('RISK-01', 'CHARACTERIZATION: risk0 قبلی دست‌نخورده ماند و نسخه‌ی جدید ذخیره نشد', ctx2.__localStorage.getItem('cc_auto_risk0'), oldRisk0);
+  check('RISK-01', 'CHARACTERIZATION: saveRiskCopyRaw نسخه‌ی روزانه را دست نزد', ctx2.__localStorage.getItem('cc_auto_day0'), dayDoc);
+  check('RISK-01', 'CHARACTERIZATION: risk1 قبلی هم این‌جا از دست رفت', ctx2.__localStorage.getItem('cc_auto_risk1') !== oldRisk1, true);
+}
+
+/* ---------- TRYCOMMIT-01: rollback عمیق وقتی mutate بعد از تغییرات خطا می‌دهد ---------- */
+console.log('TRYCOMMIT-01 — deep rollback when mutate throws after partial changes');
+{
+  const beforeRaw = stateDoc(2, 1, '2026-10-01T10:00:00.000Z');
+  const ctx = loadEngine({ [S2A_KEY]: beforeRaw });
+  const before = JSON.stringify({ materials: ctx.materials, products: ctx.products });
+  const ok = ctx.tryCommit(() => {
+    ctx.materials[0].price = 123;
+    ctx.materials[0].priceHistory.push({ date: '2026-09-15', price: 90, amount: 1, unit: 'kg', density: 0, unitPrice: 90 });
+    ctx.materials.push({ id: 'new1', name: 'ماده‌ی تازه', category: 'other', price: 10, amount: 1, unit: 'kg', density: 0, densitySrc: null, updatedAt: '2026-10-01', priceUpdatedAt: '2026-10-01', priceHistory: [] });
+    ctx.products[0].name = 'نام عوض‌شده';
+    ctx.products[0].items.push({ materialId: 'm1', amount: 5, unit: 'g' });
+    ctx.products[0].extras.push({ id: 'e1', name: 'جعبه', amount: 1000, mode: 'fixed' });
+    throw new Error('قصدی');
+  });
+  check('TRYCOMMIT-01', 'tryCommit با خطای mutate بعد از تغییرات → false', ok, false);
+  check('TRYCOMMIT-01', 'rollback عمیق: کل مواد و محصولات دقیقاً به حالت قبل برگشت', JSON.stringify({ materials: ctx.materials, products: ctx.products }), before);
+  check('TRYCOMMIT-01', 'رکورد اصلی localStorage دست‌نخورده ماند', ctx.__rawState(), beforeRaw);
+  check('TRYCOMMIT-01', 'هیچ نسخه‌ی خودکاری ساخته نشد', ['cc_auto_last', 'cc_auto_day0', 'cc_auto_risk0'].every((k) => ctx.__localStorage.getItem(k) === null), true);
+  check('TRYCOMMIT-01', 'lastPersistError تغییری نکرد', ctx.__eval('lastPersistError'), null);
+  check('TRYCOMMIT-01', 'loadedStamp تغییری نکرد', ctx.__eval('loadedStamp'), '2026-10-01T10:00:00.000Z');
+  check('TRYCOMMIT-01', 'هیچ خطای تایمری/console رخ نداد', ctx.__timerErrors.length === 0 && ctx.__consoleErrors.length === 0, true);
+}
+
+/* ---------- PERSIST-03: CHARACTERIZATION — ماندن storageLow و پاک شدن نسخه‌ها بعد از شکست quota ---------- */
+console.log('PERSIST-03 — quota failure leaves storageLow true and drops all auto copies (characterization)');
+{
+  const prevRaw = stateDoc(2, 1, '2026-10-01T10:00:00.000Z');
+  const wrapper = s2aAutoDoc('day', '', prevRaw, 2, 1);
+  const ctx = loadEngine({ [S2A_KEY]: prevRaw, cc_auto_last: wrapper, cc_auto_day0: wrapper, cc_auto_day1: wrapper, cc_auto_day2: wrapper, cc_auto_risk0: wrapper, cc_auto_risk1: wrapper });
+  ctx.materials[0].price = 777;
+  ctx.__localStorage._hooks.onSet = (k) => { if (k === S2A_KEY) throw quotaError(); };
+  const ok = ctx.persist();
+  check('PERSIST-03', 'persist با حافظه‌ی پر → false', ok, false);
+  check('PERSIST-03', 'دلیل = quota', ctx.__eval('lastPersistError'), 'quota');
+  check('PERSIST-03', 'CHARACTERIZATION: storageLow بعد از شکست true می‌ماند', ctx.__eval('storageLow'), true);
+  check('PERSIST-03', 'رکورد قبلی بایت‌به‌بایت سالم است', ctx.__rawState(), prevRaw);
+  check('PERSIST-03', 'حافظه‌ی برنامه مقدار جدید را دارد (rollback فقط در tryCommit)', ctx.materials[0].price, 777);
+  check('PERSIST-03', 'CHARACTERIZATION: همه‌ی نسخه‌های خودکار (روزانه، آخرین، پرخطر) پاک شدند', ['cc_auto_last', 'cc_auto_day0', 'cc_auto_day1', 'cc_auto_day2', 'cc_auto_risk0', 'cc_auto_risk1'].every((k) => ctx.__localStorage.getItem(k) === null), true);
+  ctx.renderTopBanners();
+  check('PERSIST-03', 'بنر «حافظه‌ی مرورگر کم است» نمایش داده می‌شود', ctx.__el('top-banners').innerHTML.indexOf('حافظه‌ی مرورگر کم است') !== -1, true);
+  check('PERSIST-03', 'loadedStamp دست‌نخورده ماند', ctx.__eval('loadedStamp'), '2026-10-01T10:00:00.000Z');
+  check('PERSIST-03', 'نسخه‌ی خودکار جدیدی ساخته نشد', ctx.__localStorage.getItem('cc_auto_last'), null);
+}
 }
 
 /* =========================== خلاصه =========================== */
