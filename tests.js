@@ -931,7 +931,7 @@ console.log('--- persist: ذخیره‌ی اتمیک و امن ---');
 /* =========================== Stage C — پیام‌های صادقانه‌ی پر بودن حافظه =========================== */
 console.log('--- Stage C: پیام‌های حافظه‌ی پر ---');
 {
-  const S3_LOW = 'برای جا باز کردن، نسخه‌های ایمنی «روزانه» و «قبل از آخرین تغییر» ممکن است پاک شده باشند؛ تا برنامه را دوباره باز نکنی، این نسخه‌ها دوباره ساخته نمی‌شوند.';
+  const S3_LOW = 'برای جا باز کردن، نسخه‌های ایمنی «روزانه» و «قبل از آخرین تغییر» ممکن است پاک شده باشند؛ تا برنامه را دوباره باز نکنید، این نسخه‌ها دوباره ساخته نمی‌شوند.';
   const S3_OLD_QUOTA = 'اطلاعات جدید ذخیره نشد؛ اطلاعات قبلی شما حفظ شده است.\nهمین حالا یک فایل پشتیبان بگیرید، فضای خالی گوشی رو بیشتر کنید و دوباره امتحان کنید.';
   const S3_OLD_BANNER = 'برای اینکه اطلاعات اصلی ذخیره بشه، نسخه‌های ایمنی خودکار موقتاً متوقف شد. همین حالا یک فایل پشتیبان بگیرید.';
   const S3_OLD_BK = '⚠️ حافظه‌ی مرورگر کم است؛ ساختن نسخه‌های ایمنی خودکار فعلاً متوقف شده. حتماً فایل پشتیبان بگیرید.';
@@ -2390,7 +2390,7 @@ console.log('F-09 — هزینه‌ی جانبی بدون مبلغ');
   const shown = JSON.stringify([d.message, d.list]);
   check('F-09', 'پنجره‌ی «محصول ناقص است» هر دو هشدار (ماده‌ی حذف‌شده و هزینه‌ی بی‌مبلغ) را نشان می‌دهد', d.title === 'محصول ناقص است' && shown.indexOf('جعبه') !== -1 && shown.indexOf('حذف شده') !== -1, true);
   await c2.__answer(false); await p;
-  check('F-09', '«برگردم و درست کنم»: چیزی ذخیره نمی‌شود', JSON.parse(c2.__rawState()).products.length, 1);
+  check('F-09', '«برگردید و درست کنید»: چیزی ذخیره نمی‌شود', JSON.parse(c2.__rawState()).products.length, 1);
 }
 
 /* ---------- F-10: چگالیِ حدسی ---------- */
@@ -2947,7 +2947,7 @@ const guarded = async (group, label, fn) => {
 };
 const Z = String.fromCharCode(0x200c);                       // نیم‌فاصله
 const ago = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const answerBack = async (ctx) => { ctx.dlgClose('back'); await ctx.__flush(); ctx.__runTimers(); };   // سومین دکمه‌ی پنجره‌ی سه‌دکمه‌ای («برگرد»)
+const answerBack = async (ctx) => { ctx.dlgClose('back'); await ctx.__flush(); ctx.__runTimers(); };   // سومین دکمه‌ی پنجره‌ی سه‌دکمه‌ای («بازگشت»)
 const swSrc = fs.readFileSync(SW_PATH, 'utf8');
 const readDoc044 = (name) => { try { return fs.readFileSync(path.join(__dirname, name), 'utf8'); } catch (e) { return null; } };
 // emptyCtx() در اولین اجرا پنج ماده و یک محصولِ «نمونه» می‌سازد؛ این‌جا همیشه از حافظه‌ی خالی شروع می‌کنیم تا ماده‌ی نمونه با ماده‌ی آزمون قاطی نشود
@@ -3164,33 +3164,33 @@ await guarded('Q2', 'فهرست انتخاب ماده', async () => {
     check('Q2', 'مقدار صفر یا منفی «نوشته‌شده» حساب نمی‌شود: بی‌پرسش بسته می‌شود', res === true && ctx.__dialog() === null, true);
     ctx.closeAllModals(); ctx.__runTimers();
   }
-  { // مقدار نوشته‌شده → پنجره‌ی سه‌دکمه‌ای → «برگرد» → «بدون افزودن ببند»
+  { // مقدار نوشته‌شده → پنجره‌ی سه‌دکمه‌ای → «بازگشت» → «بستن بدون افزودن»
     const ctx = mk(); ctx.pkSet('ma', 'amt', '250');
     const p = ctx.requestClose('modal-picker'); await ctx.__flush();
     const d = ctx.__dialog() || {};
     check('Q2', 'با مقدارِ نوشته‌شده، ✕ پنجره‌ی سه‌دکمه‌ای می‌آورد', !!d.primary && !!d.secondary && !!d.third, true);
-    check('Q2', 'دکمه‌ها: «اضافه شوند و ببند» / «بدون افزودن ببند» / «برگرد»', [d.primary && d.primary.label, d.secondary && d.secondary.label, d.third && d.third.label].join(' | '), 'اضافه شوند و ببند | بدون افزودن ببند | برگرد');
+    check('Q2', 'دکمه‌ها: «افزودن و بستن» / «بستن بدون افزودن» / «بازگشت»', [d.primary && d.primary.label, d.secondary && d.secondary.label, d.third && d.third.label].join(' | '), 'افزودن و بستن | بستن بدون افزودن | بازگشت');
     check('Q2', 'نام ماده و مقدار و واحدش در فهرست پنجره آمده', (d.list || []).join('|'), 'آرد قنادی — 250 گرم');
     const bt = ctx.__el('dlg-btns');
-    check('Q2', 'سه دکمه زیر هم (کلاس col)، به ترتیب: اضافه / بدون افزودن / برگرد', bt.children.length === 3 && /\bcol\b/.test(bt.className) && bt.children[0].textContent === 'اضافه شوند و ببند' && bt.children[1].textContent === 'بدون افزودن ببند' && bt.children[2].textContent === 'برگرد', true);
+    check('Q2', 'سه دکمه زیر هم (کلاس col)، به ترتیب: افزودن / بدون افزودن / بازگشت', bt.children.length === 3 && /\bcol\b/.test(bt.className) && bt.children[0].textContent === 'افزودن و بستن' && bt.children[1].textContent === 'بستن بدون افزودن' && bt.children[2].textContent === 'بازگشت', true);
     check('Q2', 'در پنجره‌ی ساده (دو دکمه‌ای) کلاس col نیست (ظاهر قبلی بی‌تغییر)', (() => { const c = mk(); const q = c.showDialog({ type: 'warning', title: 't', message: 'm', primary: { label: 'الف' }, secondary: { label: 'ب' } }); const cls = c.__el('dlg-btns').className; c.dlgClose(true); return !/\bcol\b/.test(cls); })(), true);
     await answerBack(ctx); const res = await p;
-    check('Q2', '«برگرد»: فهرست باز می‌ماند', res === false && ctx.modalOpen('modal-picker'), true);
-    check('Q2', '«برگرد»: چیزی به محصول اضافه نشده است', nItems(ctx), 0);
-    check('Q2', '«برگرد»: مقدارِ نوشته‌شده هنوز سر جاست', ctx.pickerPending().length, 1);
+    check('Q2', '«بازگشت»: فهرست باز می‌ماند', res === false && ctx.modalOpen('modal-picker'), true);
+    check('Q2', '«بازگشت»: چیزی به محصول اضافه نشده است', nItems(ctx), 0);
+    check('Q2', '«بازگشت»: مقدارِ نوشته‌شده هنوز سر جاست', ctx.pickerPending().length, 1);
     const p2 = ctx.requestClose('modal-picker'); await ctx.__flush();
     await ctx.__answer(false); const res2 = await p2;
-    check('Q2', '«بدون افزودن ببند»: فهرست بسته می‌شود', res2 === true && !ctx.modalOpen('modal-picker'), true);
-    check('Q2', '«بدون افزودن ببند»: هیچ‌چیز اضافه نشده است', nItems(ctx), 0);
+    check('Q2', '«بستن بدون افزودن»: فهرست بسته می‌شود', res2 === true && !ctx.modalOpen('modal-picker'), true);
+    check('Q2', '«بستن بدون افزودن»: هیچ‌چیز اضافه نشده است', nItems(ctx), 0);
     ctx.closeAllModals(); ctx.__runTimers();
   }
-  { // «اضافه شوند و ببند» با دو ماده و واحدهای متفاوت
+  { // «افزودن و بستن» با دو ماده و واحدهای متفاوت
     const ctx = mk(); ctx.pkSet('ma', 'amt', '250'); ctx.pkSet('mb', 'amt', '1'); ctx.pkSet('mb', 'unit', 'kg');
     const p = ctx.requestClose('modal-picker'); await ctx.__flush();
     const d = ctx.__dialog() || {};
     check('Q2', 'هر دو ماده در فهرست پنجره‌اند (با واحدِ انتخابی)', (d.list || []).join('|'), 'آرد قنادی — 250 گرم|شکر — 1 کیلوگرم');
     await ctx.__answer(true); const res = await p;
-    check('Q2', '«اضافه شوند و ببند»: فهرست بسته شد', res === true && !ctx.modalOpen('modal-picker'), true);
+    check('Q2', '«افزودن و بستن»: فهرست بسته شد', res === true && !ctx.modalOpen('modal-picker'), true);
     check('Q2', 'هر دو ماده با همان مقدار و واحد اضافه شدند', ctx.__eval('JSON.stringify(editingProduct.items)'), JSON.stringify([{ materialId: 'ma', amount: 250, unit: 'g' }, { materialId: 'mb', amount: 1, unit: 'kg' }]));
     check('Q2', 'پیام «۲ ماده اضافه شد» نشان داده شد', ctx.__el('toast').textContent.indexOf('ماده اضافه شد') !== -1, true);
     check('Q2', 'پیش‌نویسِ فهرست خالی شد (دوباره پرسیده نمی‌شود)', ctx.pickerPending().length, 0);
@@ -3203,19 +3203,19 @@ await guarded('Q2', 'فهرست انتخاب ماده', async () => {
     check('Q2', 'دکمه‌ی Back گوشی هم همین پنجره‌ی سه‌دکمه‌ای را می‌آورد', !!d.third, true);
     check('Q2', 'تا جواب ندهیم، فهرست باز و چیزی اضافه نشده', ctx.modalOpen('modal-picker') && nItems(ctx) === 0, true);
     await ctx.__answer(false);
-    check('Q2', 'Back + «بدون افزودن ببند»: فهرست بسته، محصول باز، چیزی اضافه نشده', !ctx.modalOpen('modal-picker') && ctx.modalOpen('modal-product') && nItems(ctx) === 0, true);
+    check('Q2', 'Back + «بستن بدون افزودن»: فهرست بسته، محصول باز، چیزی اضافه نشده', !ctx.modalOpen('modal-picker') && ctx.modalOpen('modal-product') && nItems(ctx) === 0, true);
     ctx.closeAllModals(); ctx.__runTimers();
   }
-  { // Back وقتی خودِ پنجره باز است = «برگرد»؛ Escape هم همین
+  { // Back وقتی خودِ پنجره باز است = «بازگشت»؛ Escape هم همین
     const ctx = mk(); ctx.pkSet('ma', 'amt', '100');
     await ctx.__pressBack();
     check('Q2', 'پیش‌شرط: پنجره باز است', !!ctx.__dialog(), true);
     await ctx.__pressBack();
-    check('Q2', 'Back روی خودِ پنجره = «برگرد»: پنجره بسته شد، فهرست باز ماند، چیزی اضافه نشد', ctx.__dialog() === null && ctx.modalOpen('modal-picker') && nItems(ctx) === 0, true);
+    check('Q2', 'Back روی خودِ پنجره = «بازگشت»: پنجره بسته شد، فهرست باز ماند، چیزی اضافه نشد', ctx.__dialog() === null && ctx.modalOpen('modal-picker') && nItems(ctx) === 0, true);
     const p = ctx.requestClose('modal-picker'); await ctx.__flush();
     ctx.__fireDoc('keydown', { key: 'Escape', preventDefault() {}, stopPropagation() {} }); await ctx.__flush(); ctx.__runTimers();
     const res = await p;
-    check('Q2', 'Escape روی پنجره = «برگرد» (نه افزودن و نه بستن)', res === false && ctx.modalOpen('modal-picker') && nItems(ctx) === 0, true);
+    check('Q2', 'Escape روی پنجره = «بازگشت» (نه افزودن و نه بستن)', res === false && ctx.modalOpen('modal-picker') && nItems(ctx) === 0, true);
     ctx.closeAllModals(); ctx.__runTimers();
   }
   { // ردیفِ قبلاً اضافه‌شده و مقدارِ پاک‌شده «نوشته‌شده» حساب نمی‌شوند
@@ -3791,13 +3791,13 @@ const draftRaw = (ctx) => ctx.__localStorage.getItem('cc_draft_v1');
 const draftObj = (ctx) => JSON.parse(draftRaw(ctx) || 'null');
 
 /* ---------- نسخه ---------- */
-console.log('V — شماره‌ی نسخه در سه جا ۰.۴.۸ است');
+console.log('V — شماره‌ی نسخه در سه جا ۰.۴.۹ است');
 await guarded('V', 'نسخه', async () => {
   const vj = JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8'));
   const sw = fs.readFileSync(SW_PATH, 'utf8');
-  check('V', 'APP_VERSION = 0.4.8', (js.match(/const APP_VERSION\s*=\s*'([^']+)'/) || [])[1], '0.4.8');
-  check('V', 'version.json = 0.4.8', vj.version, '0.4.8');
-  check('V', 'CACHE_NAME در sw.js = ccalc-shell-v0.4.8', (sw.match(/const CACHE_NAME\s*=\s*'([^']+)'/) || [])[1], 'ccalc-shell-v0.4.8');
+  check('V', 'APP_VERSION = 0.4.9', (js.match(/const APP_VERSION\s*=\s*'([^']+)'/) || [])[1], '0.4.9');
+  check('V', 'version.json = 0.4.9', vj.version, '0.4.9');
+  check('V', 'CACHE_NAME در sw.js = ccalc-shell-v0.4.9', (sw.match(/const CACHE_NAME\s*=\s*'([^']+)'/) || [])[1], 'ccalc-shell-v0.4.9');
   check('V', 'نگهبان: ساختار داده همان ۲ است (بدون Migration)', vj.schemaVersion, 2);
 });
 
@@ -4501,6 +4501,85 @@ console.log('PERSIST-03 — quota failure leaves storageLow true and drops all a
   check('PERSIST-03', 'loadedStamp دست‌نخورده ماند', ctx.__eval('loadedStamp'), '2026-10-01T10:00:00.000Z');
   check('PERSIST-03', 'نسخه‌ی خودکار جدیدی ساخته نشد', ctx.__localStorage.getItem('cc_auto_last'), null);
 }
+}
+
+/* =========================== Tone — یک لحنِ یکسان در همه‌ی متن‌های فارسی (۰.۴.۹) ===========================
+   هدف: اگر یکی از رشته‌های «امر مفرد» یا «دوم‌شخص مفرد» که در ۰.۴.۹ اصلاح شد دوباره به متن‌های کاربر برگرده،
+   این نگهبان قرمز می‌شه. کامنت‌های JS (خطی و بلوکی)، CSS و HTML کنار گذاشته می‌شن تا خطای الکی نده؛
+   فقط متن‌های HTML و رشته‌های JS بررسی می‌شن. */
+console.log('--- Tone: یک لحنِ یکسان (خطابِ «شما»؛ بدون امر مفرد و بدون «تو»ی مفرد) ---');
+{
+  const faL = '[\u200c\u0621-\u06CC]';                 // حرف‌های فارسی/عربی + نیم‌فاصله، برای مرز کلمه
+  const stripJsComments = (src) => {                 // کامنت‌های خطی و بلوکی کنار؛ رشته‌ها (و regexها) دست‌نخورده
+    let out = '', i = 0, n = src.length;
+    while (i < n) {
+      const c = src[i], d = src[i + 1];
+      if (c === '/' && d === '/') { i += 2; while (i < n && src[i] !== '\n') i++; continue; }
+      if (c === '/' && d === '*') { i += 2; while (i < n && !(src[i] === '*' && src[i + 1] === '/')) i++; i += 2; continue; }
+      if (c === "'" || c === '"' || c === '`') {
+        const q = c; out += c; i++;
+        while (i < n) {
+          const ch = src[i]; out += ch;
+          if (ch === '\\') { out += src[i + 1] || ''; i += 2; continue; }
+          i++;
+          if (ch === q) break;
+        }
+        continue;
+      }
+      if (c === '/') {                               // تشخیص regex از تقسیم (مثل بعد از «(»، «=» یا return)
+        const before = out.replace(/\s+$/, '');
+        const prev = before ? before[before.length - 1] : '';
+        const kw = (before.match(/[A-Za-z_$][A-Za-z0-9_$]*$/) || [''])[0];
+        const isRegex = !/[A-Za-z0-9_$)\]"'`]/.test(prev) || /^(return|typeof|case|delete|void|throw|in|of|new|else|do)$/.test(kw);
+        if (isRegex) {
+          out += c; i++;
+          let cls = false;
+          while (i < n) {
+            const ch = src[i]; out += ch; i++;
+            if (ch === '\\') { out += src[i] || ''; i++; continue; }
+            if (ch === '[') cls = true; else if (ch === ']') cls = false;
+            else if (ch === '/' && !cls) break;
+          }
+          continue;
+        }
+      }
+      out += c; i++;
+    }
+    return out;
+  };
+  const appScript = blocks[blocks.length - 1];
+  const staticHtml = html.replace(/<style>[\s\S]*?<\/style>/g, ' ').replace(/<script>[\s\S]*?<\/script>/g, ' ').replace(/<!--[\s\S]*?-->/g, ' ');
+  const userText = staticHtml + '\n' + stripJsComments(appScript);
+
+  // ۱) خودِ نگهبان: کامنت کنار می‌ره، رشته‌ی کاربر می‌مونه
+  const sample = stripJsComments("const a = 'نکنی و ببین داخل رشته'; // «برگرد» و «ببند»\n/* «اضافه شوند و ببند» */");
+  check('Tone', 'نگهبان: کامنت‌ها کنار گذاشته می‌شن و رشته‌های کاربر می‌مونن', sample.indexOf('نکنی و ببین') !== -1 && sample.indexOf('برگرد') === -1 && sample.indexOf('اضافه شوند و ببند') === -1, true);
+
+  // ۲) رشته‌های قدیمیِ «امر مفرد / دوم‌شخص مفرد» از جدولِ ۰.۴.۹ نباید برگردن
+  const TONE_OLD = [
+    ['رشته‌ی «اضافه شوند و ببند»', /اضافه شوند و ببند/],
+    ['رشته‌ی «بدون افزودن ببند»', /بدون افزودن ببند/],
+    ['دکمه‌ی «برگرد»', new RegExp('(?<!' + faL + ')برگرد(?!' + faL + ')')],
+    ['دکمه‌ی «فعلاً بمونم»', /فعلاً بمونم/],
+    ['دکمه‌ی «فعلاً ببندم»', /فعلاً ببندم/],
+    ['دکمه‌ی «بله، ادامه می‌دم»', /بله، ادامه می\u200c?دم/],
+    ['دکمه‌ی «نه، دور بینداز»', new RegExp('(?<!' + faL + ')نه، دور بینداز(?!' + faL + ')')],
+    ['دکمه‌ی «باشه، درست می‌کنم»', /باشه، درست می\u200c?کنم/],
+    ['دکمه‌ی «با همین حالت ذخیره کن»', new RegExp('(?<!' + faL + ')با همین حالت ذخیره کن(?!' + faL + ')')],
+    ['دکمه‌ی «برگردم و درست کنم»', /برگردم و درست کنم/],
+    ['دکمه‌ی «بازیابی کن»', new RegExp('(?<!' + faL + ')بازیابی کن(?!' + faL + ')')],
+    ['دکمه‌ی «انصراف کن»', new RegExp('(?<!' + faL + ')انصراف کن(?!' + faL + ')')],
+    ['دکمه‌ی «با این حال ادامه بده»', new RegExp('(?<!' + faL + ')با این حال ادامه بده(?!' + faL + ')')],
+    ['جمله‌ی «… باز نکنی»', new RegExp('(?<!' + faL + ')نکنی(?!' + faL + ')')],
+    ['جمله‌ی «… ببین چه …»', new RegExp('(?<!' + faL + ')ببین(?!' + faL + ')')],
+    ['دوم‌شخص مفرد «خودت / برات / بهت»', new RegExp('(?<!' + faL + ')(خودت|برات|بهت)(?!' + faL + ')')],
+    ['امر مفرد (کن، بزن، بده، ببند، بگیر، بنویس، بخوان، بگذار، بذار)', new RegExp('(?<!' + faL + ')(کن|بزن|بده|ببند|بگیر|بنویس|بخوان|بگذار|بذار)(?!' + faL + ')')],
+  ];
+  TONE_OLD.forEach(([label, re]) => {
+    const m = userText.match(re);
+    const where = m ? userText.slice(Math.max(0, m.index - 24), m.index + 44).replace(/\s+/g, ' ') : '';
+    check('Tone', 'لحنِ یکسان: ' + label + ' دیگر در متن‌های کاربر نیست' + (m ? ' [' + where + ']' : ''), !!m, false);
+  });
 }
 
 /* =========================== خلاصه =========================== */
