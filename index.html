@@ -678,6 +678,7 @@ const KEY_META = 'cc_backup_meta_v1';          // وضعیت پشتیبان‌گ
 const AUTO_SLOTS = ['cc_auto_last','cc_auto_day0','cc_auto_day1','cc_auto_day2','cc_auto_risk0','cc_auto_risk1'];
 const AUTO_MAX_CHARS = 400000;                // اگه اطلاعات از این بزرگ‌تر شد، نسخه‌ی ایمنی خودکار ساخته نمی‌شه تا جای ذخیره برای خودِ اطلاعات بمونه
 const KEY_DRAFT = 'cc_draft_v1';              // پیش‌نویس خودکارِ فرم محصول (اگه وسط ویرایش برنامه بسته شد)؛ جزو «داده‌ی اصلی» نیست
+const DRAFT_FUTURE_TOLERANCE = 24*3600000;     // ۰.۴.۷ (DRAFT-01): زمان آینده تا ۲۴ ساعت معتبره (جابه‌جایی ساعت/منطقه‌ی زمانی گوشی)؛ دورتر از آن منقضی حساب می‌شه
 const THEMES = [
   {id:'auto', label:'خودکار', bg:'#FCF0DC', primary:'#C98A2B'},
   {id:'light', label:'روشن', bg:'#FCF0DC', primary:'#C98A2B'},
@@ -2552,7 +2553,9 @@ function readDraft(){
   let d=null;
   try{ d=JSON.parse(t); }catch(e){ lsRemove(KEY_DRAFT); return null; }
   const age=Date.now()-Date.parse(d && d.at);
-  if(!(age>=0) || age>7*86400000){ lsRemove(KEY_DRAFT); return null; }       // قدیمی‌تر از یک هفته یا نامعتبر
+  // ۰.۴.۷ (DRAFT-01): زمان آینده تا ۲۴ ساعت (DRAFT_FUTURE_TOLERANCE) معتبره، ولی دورتر از آن یا قدیمی‌تر از ۷ روز پاک می‌شه.
+  // اگه at نداشت یا قابل‌پارس نبود، پیش‌نویس بی‌صدا پاک نمی‌شه؛ محتوایش با sanitizeDraft جدا اعتبارسنجی می‌شه.
+  if(!isNaN(age) && (age < -DRAFT_FUTURE_TOLERANCE || age>7*86400000)){ lsRemove(KEY_DRAFT); return null; }       // قدیمی‌تر از یک هفته یا زمان آینده‌ی دور
   const c=sanitizeDraft(d);
   if(!c || (c.items.length===0 && c.extras.length===0 && !c.name.trim() && !c.weight.trim())){ lsRemove(KEY_DRAFT); return null; }
   return c;
