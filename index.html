@@ -1827,7 +1827,7 @@ function showStorageError(){
   if(why==='conflict'){
     return showDialog({type:'warning',title:'اطلاعات در جای دیگری تغییر کرده',
       message:'این برنامه روی همین گوشی در یک پنجره (یا تب) دیگر هم باز است و آنجا اطلاعات عوض شده. برای اینکه چیزی از بین نره، این تغییر ذخیره نشد.\nبا «بارگذاری دوباره»، آخرین اطلاعات نشون داده می‌شه؛ بعد تغییرتون رو دوباره انجام بدید.',
-      primary:{label:'بارگذاری دوباره'},secondary:{label:'فعلاً بماند'}}).then(function(yes){ if(yes) reloadFromStorage(); return yes; });
+      primary:{label:'بارگذاری دوباره'},secondary:{label:'فعلاً نه'}}).then(function(yes){ if(yes) reloadFromStorage(); return yes; });
   }
   if(why==='invalid'){
     return showDialog({type:'error',title:'این تغییر ذخیره نشد',
@@ -2574,7 +2574,7 @@ function checkDraftRecovery(){
   const title=(c.name.trim()||(existing?existing.name:'')||'محصول جدید');
   showDialog({type:'confirm',title:'تغییرات ذخیره‌نشده پیدا شد',
     message:'وقتی داشتید «'+title+'» را ویرایش می‌کردید، برنامه بسته شد و تغییرات ذخیره نشد. می‌خواهید ادامه‌اش بدید؟',
-    primary:{label:'بله، ادامه دهید'},secondary:{label:'نه، دور بیندازید'}}).then(function(yes){
+    primary:{label:'بله، ادامه بدید'},secondary:{label:'نه، دور بندازید'}}).then(function(yes){
     if(yes){ openProductEditor(existing?existing.id:null, c); }
     else clearDraft();
   });
@@ -3071,7 +3071,7 @@ async function ensureSafetyCopy(note){          // قبل از کارهای بد
   if(saveRiskCopy(note)) return true;
   return await showDialog({type:'warning',title:'نسخه‌ی ایمنی ساخته نشد',
     message:'جای کافی برای نگه‌داشتن یک نسخه‌ی ایمنی از اطلاعات فعلی نبود. اگه ادامه بدید، اطلاعات فعلی قابل برگشت نیست. بهتره اول یک فایل پشتیبان بگیرید.',
-    primary:{label:'با این حال ادامه دهید'},secondary:{label:'انصراف'},focusSecondary:true});
+    primary:{label:'با این حال ادامه بدید'},secondary:{label:'انصراف'},focusSecondary:true});
 }
 async function offerRestore(res, opts){         // res: نتیجه‌ی موفق parseBackupText؛ opts: {source:'file'|'auto'|'mirror', label}
   opts=opts||{};
@@ -3205,7 +3205,7 @@ safeRun('boot-dialogs', function(){
       const hasAuto=listAutoCopies().length>0;
       showDialog({type:'error',title:'اطلاعات ذخیره‌شده مشکل دارد',
         message:'اطلاعات ذخیره‌شده مشکل دارد.\nاطلاعات شما لزوماً از بین نرفته است. از فایل پشتیبان استفاده کنید.'+(hasAuto?'\nیا از دکمه‌ی «نسخه‌های خودکار» بالای صفحه.':''),
-        primary:{label:'بازیابی از فایل پشتیبان'},secondary:{label:'فعلاً بماند'}}).then(yes=>{ if(yes) pickRestoreFile(); });
+        primary:{label:'بازیابی از فایل پشتیبان'},secondary:{label:'فعلاً نه'}}).then(yes=>{ if(yes) pickRestoreFile(); });
     }
   } else {
     checkMirrorRecovery();
