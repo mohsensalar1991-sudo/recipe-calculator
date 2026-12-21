@@ -665,7 +665,7 @@ const STALE_DAYS = 60;
 const PROFIT_MAX = 150;       // یک قانون واحد؛ Slider، Validation و Restore همه از همین استفاده می‌کنن.
                                // اینجا، کنار بقیه‌ی ثابت‌های پایه، تعریف می‌شه — نه پایین‌تر از boot() —
                                // چون sanitizeState از همین الان (در جریان خودِ boot) بهش نیاز داره.
-const APP_VERSION = '0.4.6';          // نسخه‌ی برنامه (Semantic Versioning) — فقط همین یک‌جا تعریف می‌شه
+const APP_VERSION = '0.4.7';          // نسخه‌ی برنامه (Semantic Versioning) — فقط همین یک‌جا تعریف می‌شه
 const SCHEMA_VERSION = 2;             // نسخه‌ی ساختار داده — از APP_VERSION جداست
 const APP_ID = 'cake-price-calculator';
 const KEY_STATE = 'cc_state_v2';
@@ -678,6 +678,7 @@ const KEY_META = 'cc_backup_meta_v1';          // وضعیت پشتیبان‌گ
 const AUTO_SLOTS = ['cc_auto_last','cc_auto_day0','cc_auto_day1','cc_auto_day2','cc_auto_risk0','cc_auto_risk1'];
 const AUTO_MAX_CHARS = 400000;                // اگه اطلاعات از این بزرگ‌تر شد، نسخه‌ی ایمنی خودکار ساخته نمی‌شه تا جای ذخیره برای خودِ اطلاعات بمونه
 const KEY_DRAFT = 'cc_draft_v1';              // پیش‌نویس خودکارِ فرم محصول (اگه وسط ویرایش برنامه بسته شد)؛ جزو «داده‌ی اصلی» نیست
+const DRAFT_FUTURE_TOLERANCE = 24*3600000;     // ۰.۴.۷ (DRAFT-01): زمان آینده تا ۲۴ ساعت معتبره (جابه‌جایی ساعت/منطقه‌ی زمانی گوشی)؛ دورتر از آن منقضی حساب می‌شه
 const THEMES = [
   {id:'auto', label:'خودکار', bg:'#FCF0DC', primary:'#C98A2B'},
   {id:'light', label:'روشن', bg:'#FCF0DC', primary:'#C98A2B'},
@@ -1408,12 +1409,19 @@ function loadState(){
       if(isNum(fromVer) && fromVer>SCHEMA_VERSION) newer=true;      // با نسخه‌ی جدیدتری از برنامه ذخیره شده (نه «خراب»)
       let toValidate=parsed, didMigrate=false;
       if(fromVer<SCHEMA_VERSION && Object.keys(SCHEMA_MIGRATIONS).length>0){
+        // ۰.۴.۷ (MIG-04): اگه پشتیبانِ «قبل از مهاجرت» نوشته نشه یا بعد از نوشتن، خامِ ذخیره‌شده با رکورد اصلی یکی نباشه،
+        // مهاجرت اجرا نمی‌شه؛ رکورد اصلی دست‌نخورده می‌مونه و همون مسیر امنِ «اطلاعات ذخیره‌شده مشکل دارد» نمایش داده می‌شه.
+        let backupOk=false;
         try{
           localStorage.setItem(KEY_PRE_MIGRATION_BACKUP, JSON.stringify({
             app:APP_ID, backupCreatedAt:new Date().toISOString(), reason:'pre-migration',
             fromSchemaVersion:fromVer, toSchemaVersion:SCHEMA_VERSION, raw
           }));
-        }catch(e){}
+          const savedBackup=localStorage.getItem(KEY_PRE_MIGRATION_BACKUP);
+          const savedObj=savedBackup!=null ? JSON.parse(savedBackup) : null;
+          backupOk=!!(savedObj && savedObj.raw===raw);
+        }catch(e){ backupOk=false; }
+        if(!backupOk) return {status:'corrupt',raw,newer};
         const m=migrateState(parsed);
         if(!m.ok) return {status:'corrupt',raw,newer};
         toValidate=m.data; didMigrate=true;
@@ -2545,7 +2553,9 @@ function readDraft(){
   let d=null;
   try{ d=JSON.parse(t); }catch(e){ lsRemove(KEY_DRAFT); return null; }
   const age=Date.now()-Date.parse(d && d.at);
-  if(!(age>=0) || age>7*86400000){ lsRemove(KEY_DRAFT); return null; }       // قدیمی‌تر از یک هفته یا نامعتبر
+  // ۰.۴.۷ (DRAFT-01): زمان آینده تا ۲۴ ساعت (DRAFT_FUTURE_TOLERANCE) معتبره، ولی دورتر از آن یا قدیمی‌تر از ۷ روز پاک می‌شه.
+  // اگه at نداشت یا قابل‌پارس نبود، پیش‌نویس بی‌صدا پاک نمی‌شه؛ محتوایش با sanitizeDraft جدا اعتبارسنجی می‌شه.
+  if(!isNaN(age) && (age < -DRAFT_FUTURE_TOLERANCE || age>7*86400000)){ lsRemove(KEY_DRAFT); return null; }       // قدیمی‌تر از یک هفته یا زمان آینده‌ی دور
   const c=sanitizeDraft(d);
   if(!c || (c.items.length===0 && c.extras.length===0 && !c.name.trim() && !c.weight.trim())){ lsRemove(KEY_DRAFT); return null; }
   return c;
@@ -3117,15 +3127,16 @@ function doRestore(ev){
 async function startFresh(){
   const yes=await showDialog({type:'danger',title:'شروع با اطلاعات خالی',message:'برنامه با فهرست خالی شروع می‌شود. نسخه‌ی خراب‌شده‌ی قبلی به‌صورت جداگانه نگه داشته می‌شود تا در صورت نیاز بشود سراغش رفت. ترجیحاً اول «بازیابی از فایل پشتیبان» را امتحان کنید.',primary:{label:'شروع با اطلاعات خالی'},secondary:{label:'انصراف'}});
   if(!yes) return;
-  const snap=snapshot();
+  const snap=snapshot(), prevBlocked=storageBlocked;
   if(!keepCorruptCopy()){
     await showDialog({type:'error',title:'شروع با اطلاعات خالی ممکن نشد',message:'جای کافی برای نگه‌داشتن نسخه‌ی خراب‌شده‌ی فعلی نبود و برای اینکه چیزی از بین نره، ادامه ندادیم. اگه ممکنه فضای گوشی را خالی کنید و دوباره امتحان کنید.',primary:{label:'باشه'}});
     return;
   }
   materials=[]; products=[]; storageBlocked=false;
+  const prevStamp=loadedStamp;                 // مثل applyRestore: اگه ذخیره شکست خورد، «زمان ذخیره»ی قبلی هم برمی‌گرده
   adoptStoredStamp();
   if(persist()){ storageCorruptRaw=null; storageBlockNewer=false; updateBanner(); renderAll(); toast('با اطلاعات خالی شروع شد'); }
-  else { restoreSnapshot(snap); storageBlocked=true; renderAll(); await showStorageError(); }
+  else { restoreSnapshot(snap); storageBlocked=prevBlocked; loadedStamp=prevStamp; renderAll(); await showStorageError(); }
 }
 
 async function askDeleteAll(){

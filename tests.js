@@ -152,10 +152,10 @@ function loadEngine(seedStorage, fetchImpl, opts) {
   };
   const timerErrors = [];
   // --- ساعت قابل‌جابه‌جایی ---
-  const RealDate = Date; let offsetMs = 0;
+  const RealDate = Date; let offsetMs = 0, frozenNow = null;
   class FakeDate extends RealDate {
-    constructor(...a) { if (a.length === 0) super(RealDate.now() + offsetMs); else super(...a); }
-    static now() { return RealDate.now() + offsetMs; }
+    constructor(...a) { if (a.length === 0) super(frozenNow != null ? frozenNow : RealDate.now() + offsetMs); else super(...a); }
+    static now() { return frozenNow != null ? frozenNow : RealDate.now() + offsetMs; }
   }
   // --- رویدادها ---
   const listeners = {}, docListeners = {};
@@ -229,6 +229,7 @@ function loadEngine(seedStorage, fetchImpl, opts) {
   context.__pendingTimers = () => timers.length;
   context.__timerErrors = timerErrors;
   context.__advanceClock = (ms) => { offsetMs += ms; };
+  context.__setNow = (ms) => { frozenNow = ms; };                              // فقط برای آزمون‌های مرزیِ DRAFT-01: ساعت ثابت (بدون گذرِ میلی‌ثانیه)
   context.__fire = fire;
   context.__fireDoc = fireDoc;
   context.__listeners = listeners;
@@ -3740,13 +3741,13 @@ const draftRaw = (ctx) => ctx.__localStorage.getItem('cc_draft_v1');
 const draftObj = (ctx) => JSON.parse(draftRaw(ctx) || 'null');
 
 /* ---------- نسخه ---------- */
-console.log('V — شماره‌ی نسخه در سه جا ۰.۴.۶ است');
+console.log('V — شماره‌ی نسخه در سه جا ۰.۴.۷ است');
 await guarded('V', 'نسخه', async () => {
   const vj = JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8'));
   const sw = fs.readFileSync(SW_PATH, 'utf8');
-  check('V', 'APP_VERSION = 0.4.6', (js.match(/const APP_VERSION\s*=\s*'([^']+)'/) || [])[1], '0.4.6');
-  check('V', 'version.json = 0.4.6', vj.version, '0.4.6');
-  check('V', 'CACHE_NAME در sw.js = ccalc-shell-v0.4.6', (sw.match(/const CACHE_NAME\s*=\s*'([^']+)'/) || [])[1], 'ccalc-shell-v0.4.6');
+  check('V', 'APP_VERSION = 0.4.7', (js.match(/const APP_VERSION\s*=\s*'([^']+)'/) || [])[1], '0.4.7');
+  check('V', 'version.json = 0.4.7', vj.version, '0.4.7');
+  check('V', 'CACHE_NAME در sw.js = ccalc-shell-v0.4.7', (sw.match(/const CACHE_NAME\s*=\s*'([^']+)'/) || [])[1], 'ccalc-shell-v0.4.7');
   check('V', 'نگهبان: ساختار داده همان ۲ است (بدون Migration)', vj.schemaVersion, 2);
 });
 
@@ -4111,26 +4112,47 @@ console.log('MIG-03 — post-migration validation failure keeps original raw and
   await dismissBoot(ctx);
 }
 
-/* ---------- MIG-04: CHARACTERIZATION — مهاجرت با وجود شکست نوشتن پشتیبان ادامه می‌دهد ---------- */
-console.log('MIG-04 — characterization: migration proceeds if pre-migration backup cannot be saved');
+/* ---------- MIG-04: پشتیبان قبل از مهاجرت باید نوشته و دوباره خوانده شود؛ وگرنه مهاجرت اجرا نمی‌شود ---------- */
+console.log('MIG-04 — migration is blocked when pre-migration backup cannot be written or read back identical');
 {
   const legacyRaw = s2aState1('2026-10-01T10:00:00.000Z');
-  let backupWriteAttempts = 0;
-  const ctx = loadEngine({ [S2A_KEY]: legacyRaw }, null, {
-    migrations: { 1: (d) => Object.assign({}, d, { schemaVersion: 2 }) },
-    storageSetup: (ls) => {
-      ls._hooks.onSet = (k) => {
-        if (k === 'cc_state_pre_migration_backup') { backupWriteAttempts++; throw quotaError(); }
-      };
-    },
-  });
-  check('MIG-04', 'CHARACTERIZATION: migration با وجود شکست نوشتن پشتیبان انجام شد', ctx.__eval('bootStatus'), 'migrated');
-  check('MIG-04', 'پیش‌شرط: تلاش برای نوشتن پشتیبان انجام شد', backupWriteAttempts, 1);
-  check('MIG-04', 'CHARACTERIZATION: پشتیبان قبل از مهاجرت وجود ندارد (خطا بی‌صدا نادیده گرفته شد)', ctx.__localStorage.getItem('cc_state_pre_migration_backup'), null);
-  check('MIG-04', 'رکورد اصلی به نسخه‌ی ۲ نوشته شد', JSON.parse(ctx.__rawState()).schemaVersion, 2);
-  check('MIG-04', 'storageBlocked=false و خطای persist ثبت نشد', ctx.storageBlocked === false && ctx.__eval('lastPersistError') === null, true);
-  check('MIG-04', 'پنجره‌ی خطایی نمایش داده نشد', s2aDialogTitle(ctx), null);
-  await ctx.__flush();
+  const BACKUP_KEY = 'cc_state_pre_migration_backup';
+  const cases = [
+    { name: 'setItem throws', onSet: () => { throw quotaError(); }, backup: null },
+    { name: 'write dropped (read-back null)', onSet: () => 'drop', backup: null },
+    { name: 'write garbled (read-back broken JSON)', onSet: () => 'garble', backup: (raw) => typeof raw === 'string' && raw.length === 10 },
+    { name: 'read-back has different raw', onSet: (k, v, store) => { const o = JSON.parse(v); o.raw = '{"changed":true}'; store[k] = JSON.stringify(o); return 'drop'; }, backup: (raw) => !!raw && JSON.parse(raw).raw === '{"changed":true}' },
+  ];
+  for (const c of cases) {
+    let migrationCalls = 0, backupWriteAttempts = 0;
+    const ctx = loadEngine({ [S2A_KEY]: legacyRaw }, null, {
+      migrations: { 1: (d) => { migrationCalls++; return Object.assign({}, d, { schemaVersion: 2 }); } },
+      storageSetup: (ls) => {
+        ls._hooks.onSet = (k, v, store) => {
+          if (k !== BACKUP_KEY) return;
+          backupWriteAttempts++;
+          return c.onSet(k, v, store);
+        };
+      },
+    });
+    check('MIG-04', c.name + ': فراخوانی migration صفر ماند', migrationCalls, 0);
+    check('MIG-04', c.name + ': یک بار برای نوشتن پشتیبان تلاش شد', backupWriteAttempts, 1);
+    check('MIG-04', c.name + ': bootStatus = corrupt', ctx.__eval('bootStatus'), 'corrupt');
+    check('MIG-04', c.name + ': storageBlocked = true', ctx.storageBlocked, true);
+    check('MIG-04', c.name + ': storageCorruptRaw رکورد خام اصلی است', ctx.__eval('storageCorruptRaw'), legacyRaw);
+    check('MIG-04', c.name + ': storageBlockNewer = false', ctx.__eval('storageBlockNewer'), false);
+    check('MIG-04', c.name + ': رکورد اصلی بایت‌به‌بایت دست‌نخورده است', ctx.__rawState(), legacyRaw);
+    check('MIG-04', c.name + ': پنجره‌ی خطای بوت نمایش داده شد', s2aDialogTitle(ctx), 'اطلاعات ذخیره‌شده مشکل دارد');
+    const backupRaw = ctx.__localStorage.getItem(BACKUP_KEY);
+    check('MIG-04', c.name + ': وضعیت پشتیبانِ نوشته‌شده همان است که انتظار داریم', c.backup ? c.backup(backupRaw) : backupRaw === null, true);
+    check('MIG-04', c.name + ': lastPersistError هنوز null است', ctx.__eval('lastPersistError'), null);
+    check('MIG-04', c.name + ': persist در حالت بلاک false می‌دهد', ctx.persist(), false);
+    check('MIG-04', c.name + ': دلیل persist = blocked', ctx.__eval('lastPersistError'), 'blocked');
+    check('MIG-04', c.name + ': رکورد اصلی بعد از persist بلاک‌شده هم دست‌نخورده است', ctx.__rawState(), legacyRaw);
+    check('MIG-04', c.name + ': هیچ نسخه‌ی خودکاری ساخته نشد', ctx.__localStorage.getItem('cc_auto_last') === null && ctx.__localStorage.getItem('cc_auto_day0') === null, true);
+    await dismissBoot(ctx);
+  }
+  await new Promise((r) => setImmediate(r));
 }
 
 /* ---------- MIG-05: بازیابی فایل پشتیبان قدیمی از مسیر migration ---------- */
@@ -4162,32 +4184,62 @@ console.log('MIG-05 — backup import through migration');
   check('MIG-05', 'خطای نتیجه‌ی نامعتبر هم پیام تبدیل قدیمی را می‌دهد', r3.error, 'این فایل مربوط به نسخه‌ی قدیمی‌تری از برنامه است و تبدیل نشد');
 }
 
-/* ---------- DRAFT-01: مهلت پیش‌نویس، زمان آینده، و تغییر ساعت ---------- */
-console.log('DRAFT-01 — draft timestamps, clock rollback, 7-day boundary');
+/* ---------- DRAFT-01: مهلت پیش‌نویس، زمان آینده (تحمل ۲۴ ساعته)، و زمان غیرقابل‌پارس ---------- */
+console.log('DRAFT-01 — draft timestamps: 24h future tolerance, unparsable timestamps, 7-day boundary');
 {
   const ctx = loadEngine({ [S2A_KEY]: stateDoc(2, 1) });
+  const FIXED = Date.parse('2026-10-10T10:00:00.000Z');
+  ctx.__setNow(FIXED);                              // ساعت ثابت تا مرزهای دقیق ۲۴ ساعت و ۷ روز قابل‌آزمون باشند
   const base = { v: 1, app: 'cake-price-calculator', pid: null, name: 'کیک تست', weight: '1000', profit: 30, items: [], extras: [] };
   const putDraft = (obj) => ctx.__localStorage.setItem('cc_draft_v1', JSON.stringify(obj));
+  const atOffset = (ms) => new Date(FIXED + ms).toISOString();
+  const clear = () => ctx.__localStorage.removeItem('cc_draft_v1');
 
-  putDraft(Object.assign({}, base, { at: new Date(Date.now() + 3600000).toISOString() }));
-  check('DRAFT-01', 'CHARACTERIZATION: پیش‌نویس با زمان آینده (+۱ ساعت) خوانده نمی‌شود', ctx.readDraft(), null);
-  check('DRAFT-01', 'CHARACTERIZATION: پیش‌نویس با زمان آینده پاک می‌شود', ctx.__localStorage.getItem('cc_draft_v1'), null);
+  putDraft(Object.assign({}, base, { at: atOffset(3600000) }));
+  const futureHour = ctx.readDraft();
+  check('DRAFT-01', 'پیش‌نویس با زمان آینده (+۱ ساعت) خوانده می‌شود (تحمل ۲۴ ساعته)', !!futureHour && futureHour.name === 'کیک تست', true);
+  check('DRAFT-01', 'پیش‌نویس با زمان آینده (+۱ ساعت) پاک نمی‌شود', typeof ctx.__localStorage.getItem('cc_draft_v1'), 'string');
+  clear();
+
+  putDraft(Object.assign({}, base, { at: atOffset(24 * 3600000) }));
+  const futureEdge = ctx.readDraft();
+  check('DRAFT-01', 'پیش‌نویس دقیقاً +۲۴ ساعت آینده هنوز خوانده می‌شود', !!futureEdge && futureEdge.name === 'کیک تست', true);
+  check('DRAFT-01', 'پیش‌نویس دقیقاً +۲۴ ساعت آینده پاک نمی‌شود', typeof ctx.__localStorage.getItem('cc_draft_v1'), 'string');
+  clear();
+
+  putDraft(Object.assign({}, base, { at: atOffset(24 * 3600000 + 1) }));
+  check('DRAFT-01', 'پیش‌نویس +۲۴ ساعت و ۱ میلی‌ثانیه آینده خوانده نمی‌شود', ctx.readDraft(), null);
+  check('DRAFT-01', 'پیش‌نویس +۲۴ ساعت و ۱ میلی‌ثانیه آینده پاک می‌شود', ctx.__localStorage.getItem('cc_draft_v1'), null);
 
   putDraft(Object.assign({}, base));
-  check('DRAFT-01', 'پیش‌نویس بدون at خوانده نمی‌شود', ctx.readDraft(), null);
-  check('DRAFT-01', 'پیش‌نویس بدون at پاک می‌شود', ctx.__localStorage.getItem('cc_draft_v1'), null);
+  const noAt = ctx.readDraft();
+  check('DRAFT-01', 'پیش‌نویس بدون at خوانده می‌شود (بی‌صدا پاک نمی‌شود)', !!noAt && noAt.name === 'کیک تست', true);
+  check('DRAFT-01', 'پیش‌نویس بدون at در حافظه می‌ماند', typeof ctx.__localStorage.getItem('cc_draft_v1'), 'string');
+  clear();
 
   putDraft(Object.assign({}, base, { at: 'not-a-date' }));
-  check('DRAFT-01', 'پیش‌نویس با at نامعتبر خوانده نمی‌شود', ctx.readDraft(), null);
-  check('DRAFT-01', 'پیش‌نویس با at نامعتبر پاک می‌شود', ctx.__localStorage.getItem('cc_draft_v1'), null);
+  const badAt = ctx.readDraft();
+  check('DRAFT-01', 'پیش‌نویس با at غیرقابل‌پارس خوانده می‌شود (بی‌صدا پاک نمی‌شود)', !!badAt && badAt.name === 'کیک تست', true);
+  check('DRAFT-01', 'پیش‌نویس با at غیرقابل‌پارس در حافظه می‌ماند', typeof ctx.__localStorage.getItem('cc_draft_v1'), 'string');
+  clear();
 
-  putDraft(Object.assign({}, base, { at: new Date(Date.now() - 7 * 86400000 + 1000).toISOString() }));
+  putDraft(Object.assign({}, base, { at: atOffset(-7 * 86400000 + 1000) }));
   const inside = ctx.readDraft();
   check('DRAFT-01', 'پیش‌نویس ۷ روز منهای یک ثانیه هنوز خوانده می‌شود', !!inside && inside.name === 'کیک تست', true);
   check('DRAFT-01', 'پیش‌نویس داخل محدوده پاک نمی‌شود', typeof ctx.__localStorage.getItem('cc_draft_v1'), 'string');
-  ctx.__localStorage.removeItem('cc_draft_v1');
+  clear();
 
-  putDraft(Object.assign({}, base, { at: new Date(Date.now() - 7 * 86400000 - 1000).toISOString() }));
+  putDraft(Object.assign({}, base, { at: atOffset(-7 * 86400000) }));
+  const edge7 = ctx.readDraft();
+  check('DRAFT-01', 'پیش‌نویس دقیقاً ۷ روزه هنوز خوانده می‌شود', !!edge7 && edge7.name === 'کیک تست', true);
+  check('DRAFT-01', 'پیش‌نویس دقیقاً ۷ روزه پاک نمی‌شود', typeof ctx.__localStorage.getItem('cc_draft_v1'), 'string');
+  clear();
+
+  putDraft(Object.assign({}, base, { at: atOffset(-7 * 86400000 - 1) }));
+  check('DRAFT-01', 'پیش‌نویس ۷ روز و ۱ میلی‌ثانیه قدیمی خوانده نمی‌شود', ctx.readDraft(), null);
+  check('DRAFT-01', 'پیش‌نویس ۷ روز و ۱ میلی‌ثانیه قدیمی پاک می‌شود', ctx.__localStorage.getItem('cc_draft_v1'), null);
+
+  putDraft(Object.assign({}, base, { at: atOffset(-7 * 86400000 - 1000) }));
   check('DRAFT-01', 'پیش‌نویس ۷ روز به‌علاوه‌ی یک ثانیه خوانده نمی‌شود', ctx.readDraft(), null);
   check('DRAFT-01', 'پیش‌نویس منقضی پاک می‌شود', ctx.__localStorage.getItem('cc_draft_v1'), null);
 }
@@ -4272,6 +4324,33 @@ console.log('FRESH-01 — startFresh persist failure after corrupt copy preserve
   check('FRESH-01', 'نسخه‌ی خراب حفظ شد', ctx.__localStorage.getItem('cc_state_corrupt_backup'), 'broken{{');
   check('FRESH-01', 'مواد و محصولات به حالت قبلی برگشتند', ctx.materials.length === 0 && ctx.products.length === 0, true);
   check('FRESH-01', 'CHARACTERIZATION: storageLow بعد از شکست true مانده', ctx.__eval('storageLow'), true);
+  check('FRESH-01', 'آخرین خطای persist = quota', ctx.__eval('lastPersistError'), 'quota');
+  check('FRESH-01', 'پیام موفقیت «با اطلاعات خالی شروع شد» نمایش داده نشد', ctx.__el('toast').textContent.indexOf('با اطلاعات خالی شروع شد') === -1, true);
+  check('FRESH-01', 'تلاش برای نوشتن رکورد اصلی انجام شد', mainWrites > 0, true);
+}
+{
+  // شروع با اطلاعات خالی وقتی رکورد ذخیره‌شده را پنجره‌ی دیگری عوض کرده و ذخیره‌ی جدید شکست می‌خورد:
+  // مثل applyRestore، materials/products و storageBlocked و loadedStamp باید به مقدار قبل از call برگردند.
+  const rawA = stateDoc(2, 1, '2026-10-01T10:00:00.000Z');
+  const rawB = stateDoc(1, 2, '2026-10-02T10:00:00.000Z');
+  const ctx = loadEngine({ [S2A_KEY]: rawA });
+  const matsBefore = JSON.stringify(ctx.materials), prodsBefore = JSON.stringify(ctx.products);
+  check('FRESH-01', 'پیش‌شرط: loadedStamp اولیه A است', ctx.__eval('loadedStamp'), '2026-10-01T10:00:00.000Z');
+  ctx.__localStorage.setItem(S2A_KEY, rawB);          // پنجره‌ی دیگر نوشته؛ loadedStamp این پنجره هنوز A است
+  let mainWrites = 0;
+  ctx.__localStorage._hooks.onSet = (k) => { if (k === S2A_KEY) { mainWrites++; throw quotaError(); } };
+  const p = ctx.startFresh();
+  await ctx.__flush();
+  check('FRESH-01', 'تأیید شروع با اطلاعات خالی (بار دوم)', s2aDialogTitle(ctx), 'شروع با اطلاعات خالی');
+  await ctx.__answer(true);
+  await ctx.__flush(); await ctx.__flush();
+  check('FRESH-01', 'بعد از شکست persist، پنجره‌ی خطای حافظه‌ی پر (نه بلاک‌شده)', s2aDialogTitle(ctx), 'حافظه‌ی مرورگر پر است');
+  if (ctx.__dialog()) await ctx.__answer(true);
+  await ctx.__flush(); await p;
+  check('FRESH-01', 'رکورد پنجره‌ی دیگر دست‌نخورده ماند', ctx.__rawState(), rawB);
+  check('FRESH-01', 'loadedStamp به A برگشت (نه B)', ctx.__eval('loadedStamp'), '2026-10-01T10:00:00.000Z');
+  check('FRESH-01', 'storageBlocked به false برگشت', ctx.storageBlocked, false);
+  check('FRESH-01', 'مواد و محصولات دقیقاً به snapshot قبل برگشتند', JSON.stringify(ctx.materials) === matsBefore && JSON.stringify(ctx.products) === prodsBefore, true);
   check('FRESH-01', 'آخرین خطای persist = quota', ctx.__eval('lastPersistError'), 'quota');
   check('FRESH-01', 'پیام موفقیت «با اطلاعات خالی شروع شد» نمایش داده نشد', ctx.__el('toast').textContent.indexOf('با اطلاعات خالی شروع شد') === -1, true);
   check('FRESH-01', 'تلاش برای نوشتن رکورد اصلی انجام شد', mainWrites > 0, true);
