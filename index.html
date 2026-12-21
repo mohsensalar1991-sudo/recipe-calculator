@@ -3124,15 +3124,16 @@ function doRestore(ev){
 async function startFresh(){
   const yes=await showDialog({type:'danger',title:'شروع با اطلاعات خالی',message:'برنامه با فهرست خالی شروع می‌شود. نسخه‌ی خراب‌شده‌ی قبلی به‌صورت جداگانه نگه داشته می‌شود تا در صورت نیاز بشود سراغش رفت. ترجیحاً اول «بازیابی از فایل پشتیبان» را امتحان کنید.',primary:{label:'شروع با اطلاعات خالی'},secondary:{label:'انصراف'}});
   if(!yes) return;
-  const snap=snapshot();
+  const snap=snapshot(), prevBlocked=storageBlocked;
   if(!keepCorruptCopy()){
     await showDialog({type:'error',title:'شروع با اطلاعات خالی ممکن نشد',message:'جای کافی برای نگه‌داشتن نسخه‌ی خراب‌شده‌ی فعلی نبود و برای اینکه چیزی از بین نره، ادامه ندادیم. اگه ممکنه فضای گوشی را خالی کنید و دوباره امتحان کنید.',primary:{label:'باشه'}});
     return;
   }
   materials=[]; products=[]; storageBlocked=false;
+  const prevStamp=loadedStamp;                 // مثل applyRestore: اگه ذخیره شکست خورد، «زمان ذخیره»ی قبلی هم برمی‌گرده
   adoptStoredStamp();
   if(persist()){ storageCorruptRaw=null; storageBlockNewer=false; updateBanner(); renderAll(); toast('با اطلاعات خالی شروع شد'); }
-  else { restoreSnapshot(snap); storageBlocked=true; renderAll(); await showStorageError(); }
+  else { restoreSnapshot(snap); storageBlocked=prevBlocked; loadedStamp=prevStamp; renderAll(); await showStorageError(); }
 }
 
 async function askDeleteAll(){
