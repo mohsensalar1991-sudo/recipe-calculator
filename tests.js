@@ -3791,13 +3791,13 @@ const draftRaw = (ctx) => ctx.__localStorage.getItem('cc_draft_v1');
 const draftObj = (ctx) => JSON.parse(draftRaw(ctx) || 'null');
 
 /* ---------- نسخه ---------- */
-console.log('V — شماره‌ی نسخه در سه جا ۰.۴.۷ است');
+console.log('V — شماره‌ی نسخه در سه جا ۰.۴.۸ است');
 await guarded('V', 'نسخه', async () => {
   const vj = JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8'));
   const sw = fs.readFileSync(SW_PATH, 'utf8');
-  check('V', 'APP_VERSION = 0.4.7', (js.match(/const APP_VERSION\s*=\s*'([^']+)'/) || [])[1], '0.4.7');
-  check('V', 'version.json = 0.4.7', vj.version, '0.4.7');
-  check('V', 'CACHE_NAME در sw.js = ccalc-shell-v0.4.7', (sw.match(/const CACHE_NAME\s*=\s*'([^']+)'/) || [])[1], 'ccalc-shell-v0.4.7');
+  check('V', 'APP_VERSION = 0.4.8', (js.match(/const APP_VERSION\s*=\s*'([^']+)'/) || [])[1], '0.4.8');
+  check('V', 'version.json = 0.4.8', vj.version, '0.4.8');
+  check('V', 'CACHE_NAME در sw.js = ccalc-shell-v0.4.8', (sw.match(/const CACHE_NAME\s*=\s*'([^']+)'/) || [])[1], 'ccalc-shell-v0.4.8');
   check('V', 'نگهبان: ساختار داده همان ۲ است (بدون Migration)', vj.schemaVersion, 2);
 });
 
