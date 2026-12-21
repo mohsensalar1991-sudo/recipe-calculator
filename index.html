@@ -1408,12 +1408,19 @@ function loadState(){
       if(isNum(fromVer) && fromVer>SCHEMA_VERSION) newer=true;      // با نسخه‌ی جدیدتری از برنامه ذخیره شده (نه «خراب»)
       let toValidate=parsed, didMigrate=false;
       if(fromVer<SCHEMA_VERSION && Object.keys(SCHEMA_MIGRATIONS).length>0){
+        // ۰.۴.۷ (MIG-04): اگه پشتیبانِ «قبل از مهاجرت» نوشته نشه یا بعد از نوشتن، خامِ ذخیره‌شده با رکورد اصلی یکی نباشه،
+        // مهاجرت اجرا نمی‌شه؛ رکورد اصلی دست‌نخورده می‌مونه و همون مسیر امنِ «اطلاعات ذخیره‌شده مشکل دارد» نمایش داده می‌شه.
+        let backupOk=false;
         try{
           localStorage.setItem(KEY_PRE_MIGRATION_BACKUP, JSON.stringify({
             app:APP_ID, backupCreatedAt:new Date().toISOString(), reason:'pre-migration',
             fromSchemaVersion:fromVer, toSchemaVersion:SCHEMA_VERSION, raw
           }));
-        }catch(e){}
+          const savedBackup=localStorage.getItem(KEY_PRE_MIGRATION_BACKUP);
+          const savedObj=savedBackup!=null ? JSON.parse(savedBackup) : null;
+          backupOk=!!(savedObj && savedObj.raw===raw);
+        }catch(e){ backupOk=false; }
+        if(!backupOk) return {status:'corrupt',raw,newer};
         const m=migrateState(parsed);
         if(!m.ok) return {status:'corrupt',raw,newer};
         toValidate=m.data; didMigrate=true;
