@@ -927,6 +927,56 @@ console.log('--- persist: ذخیره‌ی اتمیک و امن ---');
   ctx.renderTopBanners();
   check('Quota','با storageLow بنر هشدار «حافظه‌ی مرورگر کم است» نمایش داده می‌شود', ctx.__el('top-banners').innerHTML.indexOf('حافظه‌ی مرورگر کم است') !== -1, true);
 }
+
+/* =========================== Stage C — پیام‌های صادقانه‌ی پر بودن حافظه =========================== */
+console.log('--- Stage C: پیام‌های حافظه‌ی پر ---');
+{
+  const S3_LOW = 'برای جا باز کردن، نسخه‌های ایمنی «روزانه» و «قبل از آخرین تغییر» ممکن است پاک شده باشند؛ تا برنامه را دوباره باز نکنی، این نسخه‌ها دوباره ساخته نمی‌شوند.';
+  const S3_OLD_QUOTA = 'اطلاعات جدید ذخیره نشد؛ اطلاعات قبلی شما حفظ شده است.\nهمین حالا یک فایل پشتیبان بگیرید، فضای خالی گوشی رو بیشتر کنید و دوباره امتحان کنید.';
+  const S3_OLD_BANNER = 'برای اینکه اطلاعات اصلی ذخیره بشه، نسخه‌های ایمنی خودکار موقتاً متوقف شد. همین حالا یک فایل پشتیبان بگیرید.';
+  const S3_OLD_BK = '⚠️ حافظه‌ی مرورگر کم است؛ ساختن نسخه‌های ایمنی خودکار فعلاً متوقف شده. حتماً فایل پشتیبان بگیرید.';
+  const S3_NO_ALL = (s) => !/همه(ی)?\s*نسخه(های)?\s*(ایمنی|خودکار)/.test(s) && s.indexOf('همه پاک شد') === -1;
+  const S3_BACKUP = (s) => s.indexOf('فایل پشتیبان بگیرید') !== -1;
+  const ctx = loadEngine({ cc_state_v2: stateDoc(2, 1) });
+  ctx.__localStorage._hooks.onSet = (k) => { if (k === 'cc_state_v2') throw quotaError(); };
+  ctx.materials[0].price = 1;
+  check('LowMsg', 'پیش‌شرط: persist با quota شکست می‌خورد', ctx.persist(), false);
+  check('LowMsg', 'storageLow روشن شد', ctx.__eval('storageLow'), true);
+  const p = ctx.showStorageError();
+  await ctx.__flush();
+  const d = ctx.__dialog() || {};
+  check('LowMsg', 'عنوان قدیمی دیالوگ حفظ شد', d.title, 'حافظه‌ی مرورگر پر است');
+  check('LowMsg', 'جمله‌ی قدیمی دیالوگ حفظ شد', typeof d.message === 'string' && d.message.indexOf(S3_OLD_QUOTA) !== -1, true);
+  check('LowMsg', 'پیام دیالوگ جمله‌ی تازه را دارد', typeof d.message === 'string' && d.message.indexOf(S3_LOW) !== -1, true);
+  check('LowMsg', 'پیام دیالوگ «فایل پشتیبان بگیرید» دارد', !!d.message && S3_BACKUP(d.message), true);
+  check('LowMsg', 'پیام دیالوگ ادعای پاک‌شدن همه‌ی نسخه‌ها را نمی‌کند', !!d.message && S3_NO_ALL(d.message), true);
+  await ctx.__answer(true); await ctx.__flush(); await p;
+  ctx.renderTopBanners();
+  const bh = ctx.__el('top-banners').innerHTML;
+  check('LowMsg', 'عنوان قدیمی بنر حفظ شد', bh.indexOf('⚠️ حافظه‌ی مرورگر کم است') !== -1, true);
+  check('LowMsg', 'جمله‌ی قدیمی بنر حفظ شد', bh.indexOf(S3_OLD_BANNER) !== -1, true);
+  check('LowMsg', 'بنر جمله‌ی تازه را دارد', bh.indexOf(S3_LOW) !== -1, true);
+  check('LowMsg', 'بنر ادعای پاک‌شدن همه‌ی نسخه‌ها را نمی‌کند', S3_NO_ALL(bh), true);
+  ctx.renderBackupUI();
+  const bk = ctx.__el('bk-status').innerHTML;
+  check('LowMsg', 'خط قدیمی تنظیمات حفظ شد', bk.indexOf(S3_OLD_BK) !== -1, true);
+  check('LowMsg', 'خط تنظیمات جمله‌ی تازه را دارد', bk.indexOf(S3_LOW) !== -1, true);
+  check('LowMsg', 'خط تنظیمات ادعای پاک‌شدن همه‌ی نسخه‌ها را نمی‌کند', S3_NO_ALL(bk), true);
+  ctx.renderAutoList();
+  const al = ctx.__el('auto-list').innerHTML;
+  check('LowMsg', 'یادداشت فهرست با storageLow جمله‌ی تازه را دارد', al.indexOf(S3_LOW) !== -1, true);
+  check('LowMsg', 'یادداشت فهرست «فایل پشتیبان بگیرید» دارد', al.indexOf('فایل پشتیبان بگیرید') !== -1, true);
+  check('LowMsg', 'یادداشت فهرست ادعای پاک‌شدن همه‌ی نسخه‌ها را نمی‌کند', S3_NO_ALL(al), true);
+  await ctx.__flush();
+  const small = loadEngine({ cc_state_v2: stateDoc(2, 1) });
+  small.renderTopBanners();
+  small.renderBackupUI();
+  small.renderAutoList();
+  check('LowMsg', 'بدون storageLow بنر جمله‌ی تازه را ندارد', small.__el('top-banners').innerHTML.indexOf(S3_LOW) === -1, true);
+  check('LowMsg', 'بدون storageLow خط تنظیمات جمله‌ی تازه را ندارد', small.__el('bk-status').innerHTML.indexOf(S3_LOW) === -1, true);
+  check('LowMsg', 'بدون storageLow فهرست جمله‌ی تازه را ندارد', small.__el('auto-list').innerHTML.indexOf(S3_LOW) === -1, true);
+  await small.__flush();
+}
 {
   // حافظه‌ی پر حتی بعد از آزاد کردن: persist false، رکورد قبلی دست‌نخورده
   const prev = stateDoc(2, 1);
