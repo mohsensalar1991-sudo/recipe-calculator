@@ -106,6 +106,11 @@ label{display:block;font-size:.875rem;font-weight:600;margin-bottom:6px;}
 /* فلش منوی کشویی (۰.۴.۴): فلشِ کوچک و دورِ خودِ مرورگر برداشته می‌شود و فلشِ بزرگ‌تر و هم‌رنگِ تم (--chev) جایش می‌آید؛ منو همان منوی خودِ گوشی است. */
 select,select.inp{-webkit-appearance:none;appearance:none;background-image:var(--chev);background-repeat:no-repeat;background-size:.8rem .55rem;background-position:left .9rem center;padding-left:2.6rem;}
 @media (forced-colors:active){select,select.inp,.qty select{-webkit-appearance:auto;appearance:auto;background-image:none;}}
+/* ترتیب نمایش محصولات (۰.۴.۱۱): برچسب داخل کادر، بالای مقدار انتخاب‌شده؛ ارتفاع کل از چیدمان دوخطی قبلی کمتر است.
+   همه‌ی اندازه‌ها با rem هستند تا با «اندازه‌ی نوشته» بزرگ/کوچک بشن؛ برچسب با pointer-events:none لمس را به خود منو می‌رساند. */
+.sort-field{position:relative;}
+.sort-field label{position:absolute;top:.35rem;inset-inline-start:.85rem;margin:0;font-size:.8125rem;line-height:1.4;color:var(--muted);pointer-events:none;z-index:1;}
+.sort-field select{padding-top:2rem;padding-bottom:.55rem;}
 .field{margin-bottom:18px;}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 
@@ -315,10 +320,10 @@ select,select.inp{-webkit-appearance:none;appearance:none;background-image:var(-
   <div class="field">
     <input type="text" class="inp" id="search-products" placeholder="🔍 جستجوی محصول" oninput="renderProducts()">
   </div>
-  <div class="field">
-    <label for="sort-products">ترتیب</label>
+  <div class="field sort-field">
+    <label for="sort-products">ترتیب نمایش</label>
     <select class="inp" id="sort-products" aria-label="ترتیب نمایش محصولات" onchange="setProductSort(this.value)">
-      <option value="alpha">الفبایی</option>
+      <option value="alpha">به ترتیب حروف الفبا</option>
       <option value="newest">جدیدترین اول</option>
       <option value="oldest">قدیمی‌ترین اول</option>
       <option value="problems">مشکل‌دارها اول</option>
@@ -674,7 +679,7 @@ const STALE_DAYS = 60;
 const PROFIT_MAX = 150;       // یک قانون واحد؛ Slider، Validation و Restore همه از همین استفاده می‌کنن.
                                // اینجا، کنار بقیه‌ی ثابت‌های پایه، تعریف می‌شه — نه پایین‌تر از boot() —
                                // چون sanitizeState از همین الان (در جریان خودِ boot) بهش نیاز داره.
-const APP_VERSION = '0.4.10';          // نسخه‌ی برنامه (Semantic Versioning) — فقط همین یک‌جا تعریف می‌شه
+const APP_VERSION = '0.4.11';          // نسخه‌ی برنامه (Semantic Versioning) — فقط همین یک‌جا تعریف می‌شه
 const SCHEMA_VERSION = 2;             // نسخه‌ی ساختار داده — از APP_VERSION جداست
 const APP_ID = 'cake-price-calculator';
 const KEY_STATE = 'cc_state_v2';
