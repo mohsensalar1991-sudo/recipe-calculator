@@ -315,6 +315,15 @@ select,select.inp{-webkit-appearance:none;appearance:none;background-image:var(-
   <div class="field">
     <input type="text" class="inp" id="search-products" placeholder="🔍 جستجوی محصول" oninput="renderProducts()">
   </div>
+  <div class="field">
+    <label for="sort-products">ترتیب</label>
+    <select class="inp" id="sort-products" aria-label="ترتیب نمایش محصولات" onchange="setProductSort(this.value)">
+      <option value="alpha">الفبایی</option>
+      <option value="newest">جدیدترین اول</option>
+      <option value="oldest">قدیمی‌ترین اول</option>
+      <option value="problems">مشکل‌دارها اول</option>
+    </select>
+  </div>
   <div id="products-list"></div>
 </div>
 
@@ -678,6 +687,7 @@ const KEY_META = 'cc_backup_meta_v1';          // وضعیت پشتیبان‌گ
 const AUTO_SLOTS = ['cc_auto_last','cc_auto_day0','cc_auto_day1','cc_auto_day2','cc_auto_risk0','cc_auto_risk1'];
 const AUTO_MAX_CHARS = 400000;                // اگه اطلاعات از این بزرگ‌تر شد، نسخه‌ی ایمنی خودکار ساخته نمی‌شه تا جای ذخیره برای خودِ اطلاعات بمونه
 const KEY_DRAFT = 'cc_draft_v1';              // پیش‌نویس خودکارِ فرم محصول (اگه وسط ویرایش برنامه بسته شد)؛ جزو «داده‌ی اصلی» نیست
+const KEY_SORT = 'cc_sort_products';           // ترتیب نمایش فهرست محصولات (فقط UI؛ جزو «داده‌ی اصلی» و فایل پشتیبان نیست)
 const DRAFT_FUTURE_TOLERANCE = 24*3600000;     // ۰.۴.۷ (DRAFT-01): زمان آینده تا ۲۴ ساعت معتبره (جابه‌جایی ساعت/منطقه‌ی زمانی گوشی)؛ دورتر از آن منقضی حساب می‌شه
 const THEMES = [
   {id:'auto', label:'خودکار', bg:'#FCF0DC', primary:'#C98A2B'},
@@ -689,6 +699,7 @@ const THEMES = [
 ];
 const FONT_SIZES = [{id:90,label:'کوچک'},{id:100,label:'معمولی'},{id:115,label:'بزرگ'},{id:130,label:'خیلی بزرگ'}];
 const ROUND_STEPS = [{id:0,label:'بدون گرد کردن'},{id:1000,label:'۱,۰۰۰ تومان'},{id:5000,label:'۵,۰۰۰ تومان'},{id:10000,label:'۱۰,۰۰۰ تومان'}];
+const PRODUCT_SORTS = ['alpha','newest','oldest','problems'];   // ترتیب‌های نمایش فهرست محصولات (۰.۴.۱۰)؛ پیش‌فرض «الفبایی»
 const CATEGORIES = [
   {id:'flour',     label:'آرد و غلات',             icon:'🌾', eg:'آرد، نشاسته، سمولینا، پودر سوخاری'},
   {id:'sugar',     label:'شکر و شیرین‌کننده',       icon:'🍬', eg:'شکر، پودر قند، عسل، شیره، گلوکز'},
@@ -2219,17 +2230,49 @@ async function deleteMaterial(){
 }
 
 /* ---------- محصولات ---------- */
+/* ترتیب نمایش فهرست محصولات (۰.۴.۱۰) — فقط نمایشی: هیچ محصولی، رکورد اصلی یا فایل پشتیبان را عوض نمی‌کند.
+   پیش‌فرض «الفبایی» است؛ مقدار ذخیره‌شده در کلید UI جداگانه‌ی cc_sort_products می‌ماند (جزو داده‌ی اصلی نیست). */
+function getProductSort(){
+  const v=lsGet(KEY_SORT);
+  return PRODUCT_SORTS.indexOf(v)!==-1 ? v : 'alpha';
+}
+function setProductSort(v){
+  lsSet(KEY_SORT, PRODUCT_SORTS.indexOf(v)!==-1 ? v : 'alpha');
+  renderProducts();
+}
+function sortProductRows(rows, mode){
+  if(mode==='newest') return rows.slice().reverse();   // جدیدترین اول: برعکسِ ترتیب ذخیره‌شده (بدون فیلد زمان تازه)
+  if(mode==='oldest') return rows;                     // قدیمی‌ترین اول: همان ترتیب ذخیره‌شده (رفتار قبلی)
+  const byName=function(a,b){
+    const r=a.p.name.localeCompare(b.p.name,'fa');
+    return r!==0 ? r : a.i-b.i;                          // نام‌های یکسان: ترتیب ذخیره‌شده حفظ می‌شه
+  };
+  if(mode==='problems'){                               // مشکل‌دارها اول: 🔴 (و empty) ← 🟠 ← 🟢؛ داخل هر وضعیت الفبایی
+    const rank={red:0,orange:1,green:2};
+    return rows.slice().sort(function(a,b){
+      const ra=(rank[a.st]!=null) ? rank[a.st] : 1, rb=(rank[b.st]!=null) ? rank[b.st] : 1;
+      if(ra!==rb) return ra-rb;
+      return byName(a,b);
+    });
+  }
+  return rows.slice().sort(byName);                     // الفبایی (پیش‌فرض)
+}
 function renderProducts(){
   const q=normFa(document.getElementById('search-products').value||'');
   const list=document.getElementById('products-list'); list.innerHTML='';
+  const mode=getProductSort();
+  const sortSel=document.getElementById('sort-products'); if(sortSel) sortSel.value=mode;
   if(products.length===0){
     list.innerHTML='<div class="empty"><div class="big">🧁</div>هنوز محصولی ثبت نکرده‌اید.<br>با دکمه + اولین کیک یا شیرینی خودتون رو اضافه کنید.</div>'; return;
   }
   const filtered=products.filter(p=>!q || normFa(p.name).indexOf(q)!==-1);
   if(filtered.length===0){ list.innerHTML='<div class="empty">چیزی پیدا نشد.</div>'; return; }
-  filtered.forEach(p=>{
+  const rows=filtered.map(function(p,i){                // هر محصول فقط یک بار calcProduct؛ همان نتیجه برای وضعیت و کارت
     const c=calcProduct(p);
-    const st=(c.status==='empty')?'red':c.status;
+    return {p:p, c:c, st:(c.status==='empty')?'red':c.status, i:i};
+  });
+  sortProductRows(rows, mode).forEach(function(r){
+    const p=r.p, c=r.c, st=r.st;
     const div=document.createElement('div'); div.className='item';
     div.onclick=()=>openProductEditor(p.id);
     let body;
