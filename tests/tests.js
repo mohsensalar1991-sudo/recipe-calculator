@@ -4,7 +4,7 @@
   این فایل مستقیماً کد واقعیِ داخل index.html و sw.js را (بدون کپی دستی) در
   یک محیط شبیه‌سازی‌شده‌ی مرورگر (Node.js) اجرا و تست می‌کند.
 
-  اجرا:  node tests.js
+  اجرا:  node tests/tests.js
   خروجی: PASS/FAIL برای هر مورد، و یک شمارش نهایی. کد خروجی غیرصفر یعنی حداقل
           یک تست شکست خورده (برای استفاده در CI هم مناسبه).
 
@@ -20,8 +20,10 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const HTML_PATH = path.join(__dirname, 'index.html');
-const SW_PATH = path.join(__dirname, 'sw.js');
+const ROOT = path.join(__dirname, '..');                  // ریشه‌ی مخزن (tests/ یک پله پایین‌تره)
+const docPath = (name) => (name === 'CHANGELOG.md' ? path.join(ROOT, name) : path.join(ROOT, 'docs', name));  // CHANGELOG در ریشه است؛ MANIFEST و DATA_SCHEMA در docs/
+const HTML_PATH = path.join(ROOT, 'index.html');
+const SW_PATH = path.join(ROOT, 'sw.js');
 const html = fs.readFileSync(HTML_PATH, 'utf8');
 const APP_VER = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];     // نسخه‌ی فعلیِ برنامه؛ هیچ آزمونی نسخه را دستی تکرار نمی‌کند
 const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
@@ -797,7 +799,7 @@ console.log('--- Release Consistency: نسخه‌ی index.html، version.json، 
   const schemaVersion = schemaVerMatch && parseInt(schemaVerMatch[1],10);
 
   let versionJson = null;
-  try{ versionJson = JSON.parse(fs.readFileSync(path.join(__dirname,'version.json'),'utf8')); }catch(e){}
+  try{ versionJson = JSON.parse(fs.readFileSync(path.join(ROOT,'version.json'),'utf8')); }catch(e){}
   check('Release','version.json وجود داره و معتبره', !!versionJson, true);
   if(versionJson){
     check('Release','version.json با APP_VERSION هماهنگه', versionJson.version, appVersion);
@@ -806,7 +808,7 @@ console.log('--- Release Consistency: نسخه‌ی index.html، version.json، 
   }
 
   let swSrc = '';
-  try{ swSrc = fs.readFileSync(path.join(__dirname,'sw.js'),'utf8'); }catch(e){}
+  try{ swSrc = fs.readFileSync(path.join(ROOT,'sw.js'),'utf8'); }catch(e){}
   const cacheNameMatch = swSrc.match(/CACHE_NAME\s*=\s*'ccalc-shell-v([^']+)'/);
   check('Release','sw.js پیدا شد و CACHE_NAME داره', !!cacheNameMatch, true);
   if(cacheNameMatch) check('Release','نسخه‌ی CACHE_NAME در sw.js با APP_VERSION هماهنگه', cacheNameMatch[1], appVersion);
@@ -2169,15 +2171,15 @@ console.log('--- یکپارچگی index.html ---');
   check('HTML','تعداد هندلرهای بررسی‌شده معقول است (> ۴۰)', handlerCalls.size > 40, true);
   check('HTML','هیچ فراخوانی confirm/alert/prompt مرورگر وجود ندارد (قانون ۱۲)', /(?<![.\w$])(?:confirm|alert|prompt)\s*\(/.test(js), false);
   check('HTML','هیچ فایل/فونت/اسکریپت خارجی در HTML نیست (src/href/url/@import)', /(?:src|href)\s*=\s*["']https?:\/\//i.test(html) || /url\(\s*["']?https?:/i.test(html) || /@import/i.test(html), false);
-  check('HTML','فونت محلی فایل واقعی دارد و در @font-face آمده', fs.existsSync(path.join(__dirname, 'fonts', 'Vazirmatn-subset.woff2')) && /@font-face\{font-family:'Vazirmatn';src:url\('\.\/fonts\/Vazirmatn-subset\.woff2'\)/.test(html), true);
-  check('HTML','مجوز فونت (OFL) کنار آن است', fs.existsSync(path.join(__dirname, 'fonts', 'OFL.txt')), true);
+  check('HTML','فونت محلی فایل واقعی دارد و در @font-face آمده', fs.existsSync(path.join(ROOT, 'fonts', 'Vazirmatn-subset.woff2')) && /@font-face\{font-family:'Vazirmatn';src:url\('\.\/fonts\/Vazirmatn-subset\.woff2'\)/.test(html), true);
+  check('HTML','مجوز فونت (OFL) کنار آن است', fs.existsSync(path.join(ROOT, 'fonts', 'OFL.txt')), true);
   const sections = ['mat-name', 'prod-name', 'danger-confirm-input', 'restore-file', 'auto-list', 'bk-status', 'install-body', 'top-banners'];
   check('HTML','عناصر کلیدی فرم/تنظیمات وجود دارند', sections.every((id) => ids.indexOf(id) !== -1), true);
   check('HTML','دکمه‌ی «ذخیره‌ی فایل پشتیبان در گوشی» هست و به downloadBackup وصل است',
     /<button[^>]*onclick="downloadBackup\(\)"[^>]*>[^<]*ذخیره‌ی فایل پشتیبان در گوشی/.test(html), true);
   check('HTML','اشتراک‌گذاری فایل پشتیبان کاملاً حذف شده (دکمه، یادداشت، navigator.share، shareBackup)',
     !/share-btn|share-note|shareBackup|shareSupported|makeShareFile|navigator\.share|اشتراک‌گذاری فایل پشتیبان/.test(html), true);
-  const m = JSON.parse(fs.readFileSync(path.join(__dirname, 'manifest.json'), 'utf8'));
+  const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
   check('Manifest','start_url و scope نسبی (./) هستند', m.start_url === './' && m.scope === './', true);
   check('Manifest','display=standalone، زبان فارسی و راست‌به‌چپ', m.display === 'standalone' && m.lang === 'fa' && m.dir === 'rtl', true);
   check('Manifest','آیکون ۱۹۲ و ۵۱۲ از نوع PNG تعریف شده', ['192x192', '512x512'].every((s) => (m.icons || []).some((i) => i.sizes === s && i.type === 'image/png')), true);
@@ -2740,7 +2742,7 @@ console.log('F-21/F-22 — sw.js روی مرورگر قدیمی و نصبِ نی
 /* ---------- F-24 / F-25: مستندات با کد هم‌خوان باشند ---------- */
 console.log('F-24/F-25 — هم‌خوانی مستندات');
 {
-  const read = (n) => { try { return fs.readFileSync(path.join(__dirname, n), 'utf8'); } catch (e) { return null; } };
+  const read = (n) => { try { return fs.readFileSync(docPath(n), 'utf8'); } catch (e) { return null; } };
   const legacy = { cc_materials_v1: JSON.stringify([{ id: 'old1', name: 'شکر قدیمی', price: 50000, amount: 1, unit: 'kg', updatedAt: '2025-01-01' }]), cc_products_v1: '[]' };
   const ctx = loadEngine(legacy);
   check('F-24', 'رفتار واقعی: کلیدهای قدیمی بعد از مهاجرت هم پاک نمی‌شوند', ctx.__localStorage.getItem('cc_materials_v1') !== null && ctx.__localStorage.getItem('cc_products_v1') !== null, true);
@@ -2949,7 +2951,7 @@ const Z = String.fromCharCode(0x200c);                       // نیم‌فاص�
 const ago = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const answerBack = async (ctx) => { ctx.dlgClose('back'); await ctx.__flush(); ctx.__runTimers(); };   // سومین دکمه‌ی پنجره‌ی سه‌دکمه‌ای («بازگشت»)
 const swSrc = fs.readFileSync(SW_PATH, 'utf8');
-const readDoc044 = (name) => { try { return fs.readFileSync(path.join(__dirname, name), 'utf8'); } catch (e) { return null; } };
+const readDoc044 = (name) => { try { return fs.readFileSync(docPath(name), 'utf8'); } catch (e) { return null; } };
 // emptyCtx() در اولین اجرا پنج ماده و یک محصولِ «نمونه» می‌سازد؛ این‌جا همیشه از حافظه‌ی خالی شروع می‌کنیم تا ماده‌ی نمونه با ماده‌ی آزمون قاطی نشود
 const emptyCtx = (extraSeed, fetchImpl, opts) => loadEngine(Object.assign({ cc_state_v2: stateDoc(0, 0) }, extraSeed || {}), fetchImpl, opts);
 
@@ -3571,7 +3573,7 @@ const guarded = async (group, label, fn) => {
 };
 const nz = (s) => String(s).replace(/‌/g, '');                     // بدون نیم‌فاصله: مقایسه‌ی متن‌ها به نوعِ فاصله حساس نباشد
 const J = (x) => JSON.stringify(x);
-const readDoc045 = (name) => { try { return fs.readFileSync(path.join(__dirname, name), 'utf8'); } catch (e) { return null; } };
+const readDoc045 = (name) => { try { return fs.readFileSync(docPath(name), 'utf8'); } catch (e) { return null; } };
 const emptyCtx = (extraSeed, fetchImpl, opts) => loadEngine(Object.assign({ cc_state_v2: stateDoc(0, 0) }, extraSeed || {}), fetchImpl, opts);
 // یک محصولِ ذخیره‌شده با دو ماده (یکی «عدد») و دو هزینه‌ی جانبی (یکی ثابت، یکی متناسب با وزن)
 const seedProduct = (ctx) => {
@@ -3584,7 +3586,7 @@ const seedProduct = (ctx) => {
 /* ---------- نسخه ---------- */
 console.log('V — شماره‌ی نسخه در سه جا یکی است');
 await guarded('V', 'نسخه', async () => {
-  const vj = JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8'));
+  const vj = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const sw = fs.readFileSync(SW_PATH, 'utf8');
   const av = (js.match(/const APP_VERSION\s*=\s*'([^']+)'/) || [])[1];
   check('V', 'APP_VERSION شماره‌ی نسخه‌ی معتبر است (x.y.z)', /^\d+\.\d+\.\d+$/.test(av || ''), true);
@@ -3780,7 +3782,7 @@ const guarded = async (group, label, fn) => {
   catch (e) { check(group, label + ' — خطای اجرا: ' + String((e && e.message) || e).slice(0, 90), false, true); }
 };
 const J = (x) => JSON.stringify(x);
-const readDoc046 = (name) => { try { return fs.readFileSync(path.join(__dirname, name), 'utf8'); } catch (e) { return null; } };
+const readDoc046 = (name) => { try { return fs.readFileSync(docPath(name), 'utf8'); } catch (e) { return null; } };
 const emptyCtx = (extraSeed, fetchImpl, opts) => loadEngine(Object.assign({ cc_state_v2: stateDoc(0, 0) }, extraSeed || {}), fetchImpl, opts);
 const seedProduct = (ctx) => {
   ctx.materials.push(mkMat(ctx, { id: 'mf', name: 'آرد قنادی', category: 'flour', price: 70000, amount: 1, unit: 'kg' }));
@@ -3793,7 +3795,7 @@ const draftObj = (ctx) => JSON.parse(draftRaw(ctx) || 'null');
 /* ---------- نسخه ---------- */
 console.log('V — شماره‌ی نسخه در سه جا ۰.۴.۹ است');
 await guarded('V', 'نسخه', async () => {
-  const vj = JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8'));
+  const vj = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const sw = fs.readFileSync(SW_PATH, 'utf8');
   check('V', 'APP_VERSION = 0.4.9', (js.match(/const APP_VERSION\s*=\s*'([^']+)'/) || [])[1], '0.4.9');
   check('V', 'version.json = 0.4.9', vj.version, '0.4.9');
@@ -3887,7 +3889,7 @@ await guarded('E1', 'مستندات', async () => {
    بررسی‌های همون سند «SKIP» می‌شن (نه PASS و نه FAIL). بخش بعدی فقط وقتی بی‌اثر می‌شه که سند واقعاً نباشه. */
 console.log('--- هم‌خوانی مستندات (CHANGELOG / MANIFEST / DATA_SCHEMA) با کد ---');
 {
-  const readDoc = (name) => { try { return fs.readFileSync(path.join(__dirname, name), 'utf8'); } catch (e) { return null; } };
+  const readDoc = (name) => { try { return fs.readFileSync(docPath(name), 'utf8'); } catch (e) { return null; } };
   const skip = (name) => console.log('SKIP  [Docs] ' + name + ' کنار tests.js پیدا نشد؛ بررسی‌های مربوط به آن انجام نشد');
   const FA = '۰۱۲۳۴۵۶۷۸۹';
   const faToEn = (s) => String(s).replace(/[۰-۹]/g, (d) => String(FA.indexOf(d)));
@@ -4031,7 +4033,7 @@ console.log('--- هم‌خوانی مستندات (CHANGELOG / MANIFEST / DATA_S
     check('Docs', 'MANIFEST: همه‌ی فایل‌های کش‌شده‌ی sw.js در فهرست فایل‌های پروژه آمده‌اند' + (undoc.length ? ' [' + undoc.join(', ') + ']' : ''), undoc.length, 0);
     const f0 = manifest.indexOf('فایل‌های پروژه و فهرست انتشار'), f1 = manifest.indexOf('\n## ', f0 + 5);
     const listed = tokensOf(manifest.slice(f0, f1)).filter((t) => /^[\w\-./]+\.(?:html|js|json|md|woff2|txt)$/.test(t));
-    const absent = listed.filter((f) => !fs.existsSync(path.join(__dirname, f)));
+    const absent = listed.filter((f) => !fs.existsSync(path.join(ROOT, f)));
     check('Docs', 'MANIFEST: همه‌ی فایل‌های نام‌برده‌شده در جدول پروژه (' + listed.length + ' فایل، به‌جز آیکون‌های png) واقعاً کنار tests.js هستند' + (absent.length ? ' [نیست: ' + absent.join(', ') + ']' : ''), listed.length >= 8 && absent.length === 0, true);
 
     const mRefs = refsOf(manifest), mMissing = mRefs.filter((t) => !inCode(t));

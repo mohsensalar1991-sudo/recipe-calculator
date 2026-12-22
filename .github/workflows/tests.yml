@@ -27,4 +27,4 @@ jobs:
           node-version: "22"
 
       - name: Run test suite
-        run: node tests.js
+        run: node tests/tests.js
