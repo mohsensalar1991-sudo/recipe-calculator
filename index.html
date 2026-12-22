@@ -665,7 +665,7 @@ const STALE_DAYS = 60;
 const PROFIT_MAX = 150;       // یک قانون واحد؛ Slider، Validation و Restore همه از همین استفاده می‌کنن.
                                // اینجا، کنار بقیه‌ی ثابت‌های پایه، تعریف می‌شه — نه پایین‌تر از boot() —
                                // چون sanitizeState از همین الان (در جریان خودِ boot) بهش نیاز داره.
-const APP_VERSION = '0.4.8';          // نسخه‌ی برنامه (Semantic Versioning) — فقط همین یک‌جا تعریف می‌شه
+const APP_VERSION = '0.4.9';          // نسخه‌ی برنامه (Semantic Versioning) — فقط همین یک‌جا تعریف می‌شه
 const SCHEMA_VERSION = 2;             // نسخه‌ی ساختار داده — از APP_VERSION جداست
 const APP_ID = 'cake-price-calculator';
 const KEY_STATE = 'cc_state_v2';
@@ -1756,7 +1756,7 @@ function dlgNext(){
   ms.innerHTML=html;
   bt.innerHTML='';
   const primary=o.primary||{label:'باشه'};
-  const col=!!o.third;                                      // سه دکمه‌ای (مثلاً «اضافه شوند و ببند» / «بدون افزودن ببند» / «برگرد»): دکمه‌ها زیر هم
+  const col=!!o.third;                                      // سه دکمه‌ای (مثلاً «افزودن و بستن» / «بستن بدون افزودن» / «بازگشت»): دکمه‌ها زیر هم
   bt.className='dlg-btns'+(col?' col':'');
   let secBtn=null, thirdBtn=null;
   if(o.secondary){
@@ -1773,7 +1773,7 @@ function dlgNext(){
     bt.appendChild(priBtn);
     if(secBtn) bt.appendChild(secBtn);
     thirdBtn=document.createElement('button'); thirdBtn.type='button'; thirdBtn.className='btn ghost';
-    thirdBtn.textContent=o.third.label||'برگرد';
+    thirdBtn.textContent=o.third.label||'بازگشت';
     thirdBtn.onclick=()=>dlgClose('back');
     bt.appendChild(thirdBtn);
   } else bt.appendChild(priBtn);
@@ -1782,7 +1782,7 @@ function dlgNext(){
   const focusEl=(o.third && o.focusThird && thirdBtn) ? thirdBtn : (((type==='danger' || o.focusSecondary) && secBtn) ? secBtn : priBtn);       // کار خطرناک/بدون برگشت: فوکوس اول روی «انصراف»
   if(focusEl.focus) setTimeout(()=>focusEl.focus(),30);
 }
-function dlgDismissVal(o){ return o.third ? 'back' : (o.secondary ? false : true); }     // Escape/Back: گزینه‌ی بی‌خطر (پنجره‌ی سه‌دکمه‌ای: «برگرد»)
+function dlgDismissVal(o){ return o.third ? 'back' : (o.secondary ? false : true); }     // Escape/Back: گزینه‌ی بی‌خطر (پنجره‌ی سه‌دکمه‌ای: «بازگشت»)
 function dlgClose(val){
   const cur=dlgCur; if(!cur) return;
   const ov=document.getElementById('dlg-ov');
@@ -1827,7 +1827,7 @@ function showStorageError(){
   if(why==='conflict'){
     return showDialog({type:'warning',title:'اطلاعات در جای دیگری تغییر کرده',
       message:'این برنامه روی همین گوشی در یک پنجره (یا تب) دیگر هم باز است و آنجا اطلاعات عوض شده. برای اینکه چیزی از بین نره، این تغییر ذخیره نشد.\nبا «بارگذاری دوباره»، آخرین اطلاعات نشون داده می‌شه؛ بعد تغییرتون رو دوباره انجام بدید.',
-      primary:{label:'بارگذاری دوباره'},secondary:{label:'فعلاً بمونم'}}).then(function(yes){ if(yes) reloadFromStorage(); return yes; });
+      primary:{label:'بارگذاری دوباره'},secondary:{label:'فعلاً نه'}}).then(function(yes){ if(yes) reloadFromStorage(); return yes; });
   }
   if(why==='invalid'){
     return showDialog({type:'error',title:'این تغییر ذخیره نشد',
@@ -1836,7 +1836,7 @@ function showStorageError(){
   }
   if(why==='quota'){
     return showDialog({type:'error',title:'حافظه‌ی مرورگر پر است',
-      message:'اطلاعات جدید ذخیره نشد؛ اطلاعات قبلی شما حفظ شده است.\nهمین حالا یک فایل پشتیبان بگیرید، فضای خالی گوشی رو بیشتر کنید و دوباره امتحان کنید.\nبرای جا باز کردن، نسخه‌های ایمنی «روزانه» و «قبل از آخرین تغییر» ممکن است پاک شده باشند؛ تا برنامه را دوباره باز نکنی، این نسخه‌ها دوباره ساخته نمی‌شوند. توی تنظیمات، بخش «نسخه‌های ایمنی خودکار» ببین چه نسخه‌هایی مانده.',
+      message:'اطلاعات جدید ذخیره نشد؛ اطلاعات قبلی شما حفظ شده است.\nهمین حالا یک فایل پشتیبان بگیرید، فضای خالی گوشی رو بیشتر کنید و دوباره امتحان کنید.\nبرای جا باز کردن، نسخه‌های ایمنی «روزانه» و «قبل از آخرین تغییر» ممکن است پاک شده باشند؛ تا برنامه را دوباره باز نکنید، این نسخه‌ها دوباره ساخته نمی‌شوند. توی تنظیمات، بخش «نسخه‌های ایمنی خودکار» ببینید چه نسخه‌هایی مانده.',
       primary:{label:'باشه'}});
   }
   return showDialog({type:'error',title:'ذخیره نشد',
@@ -2462,10 +2462,10 @@ async function askLeavePicker(){
   const r=await showDialog({type:'warning',title:'مقدارِ نوشته‌شده اضافه نشده',
     message:'برای این مواد مقدار نوشته‌اید ولی دکمه‌ی «افزودن» را نزده‌اید. چه کنم؟',
     list:pend.map(function(x){ return x.name+' — '+fmtQty(x.amount)+' '+UNITS[x.unit].label; }),
-    primary:{label:'اضافه شوند و ببند'}, secondary:{label:'بدون افزودن ببند'}, third:{label:'برگرد'}, focusThird:true});
-  if(r===true){ addPickerPending(pend); return true; }     // «اضافه شوند و ببند»
-  if(r===false) return true;                               // «بدون افزودن ببند»
-  return false;                                            // «برگرد» (یا Escape / Back)
+    primary:{label:'افزودن و بستن'}, secondary:{label:'بستن بدون افزودن'}, third:{label:'بازگشت'}, focusThird:true});
+  if(r===true){ addPickerPending(pend); return true; }     // «افزودن و بستن»
+  if(r===false) return true;                               // «بستن بدون افزودن»
+  return false;                                            // «بازگشت» (یا Escape / Back)
 }
 function pickerRow(m){
   const already=editingProduct.items.some(it=>it.materialId===m.id);
@@ -2574,7 +2574,7 @@ function checkDraftRecovery(){
   const title=(c.name.trim()||(existing?existing.name:'')||'محصول جدید');
   showDialog({type:'confirm',title:'تغییرات ذخیره‌نشده پیدا شد',
     message:'وقتی داشتید «'+title+'» را ویرایش می‌کردید، برنامه بسته شد و تغییرات ذخیره نشد. می‌خواهید ادامه‌اش بدید؟',
-    primary:{label:'بله، ادامه می‌دم'},secondary:{label:'نه، دور بینداز'}}).then(function(yes){
+    primary:{label:'بله، ادامه بدید'},secondary:{label:'نه، دور بندازید'}}).then(function(yes){
     if(yes){ openProductEditor(existing?existing.id:null, c); }
     else clearDraft();
   });
@@ -2681,13 +2681,13 @@ async function saveProduct(){
   editingProduct.name=document.getElementById('prod-name').value.trim();
   const v=validateProductForSave(editingProduct);
   if(v.errors.length){
-    await showDialog({type:'warning',title:'محصول کامل نیست',message:'قبل از ذخیره، این موارد را درست کنید:',list:v.errors,primary:{label:'باشه، درست می‌کنم'}});
+    await showDialog({type:'warning',title:'محصول کامل نیست',message:'قبل از ذخیره، این موارد را درست کنید:',list:v.errors,primary:{label:'باشه'}});
     return;
   }
   if(v.warnings.length){
     const multi=v.warnings.length>1;                         // همه‌ی هشدارها دیده بشن، نه فقط اولی
     const wo={type:'warning',title:'محصول ناقص است',message:multi?'این موارد را ببینید:':v.warnings[0],
-              primary:{label:'با همین حالت ذخیره کن'},secondary:{label:'برگردم و درست کنم'}};
+              primary:{label:'با همین حالت ذخیره کنید'},secondary:{label:'برگردید و درست کنید'}};
     if(multi) wo.list=v.warnings;
     const go=await showDialog(wo);
     if(!go) return;
@@ -2800,7 +2800,7 @@ function renderBackupUI(){
   else if(st.level==='never' || st.level==='new'){ cls+=' warn'; ic='⚠️'; html='<b>هنوز هیچ فایل پشتیبانی نگرفته‌اید.</b><br>همین الان یک فایل بگیرید تا اگه گوشی گم شد یا حافظه‌ی مرورگر پاک شد، اطلاعاتتون از بین نره.'; }
   else if(st.level==='due'){ cls+=' warn'; ic='⚠️'; html='<b>وقت پشتیبان‌گیری است.</b><br>آخرین پشتیبان: '+lastBackupText(st)+'. از آن موقع '+fmtInt(st.changes)+' تغییر ثبت شده که توی فایل پشتیبان نیست.'; }
   else { cls+=' ok'; ic='✅'; html='<b>آخرین پشتیبان: '+lastBackupText(st)+'.</b><br>'+(st.changes>0 ? fmtInt(st.changes)+' تغییر بعد از آن ثبت شده.' : 'همه‌ی اطلاعات فعلی توی آن هست.'); }
-  if(storageLow) html+='<br>⚠️ حافظه‌ی مرورگر کم است؛ ساختن نسخه‌های ایمنی خودکار فعلاً متوقف شده. حتماً فایل پشتیبان بگیرید.<br>برای جا باز کردن، نسخه‌های ایمنی «روزانه» و «قبل از آخرین تغییر» ممکن است پاک شده باشند؛ تا برنامه را دوباره باز نکنی، این نسخه‌ها دوباره ساخته نمی‌شوند. توی بخش «نسخه‌های ایمنی خودکار» پایین‌تر ببین چه نسخه‌هایی مانده.';
+  if(storageLow) html+='<br>⚠️ حافظه‌ی مرورگر کم است؛ ساختن نسخه‌های ایمنی خودکار فعلاً متوقف شده. حتماً فایل پشتیبان بگیرید.<br>برای جا باز کردن، نسخه‌های ایمنی «روزانه» و «قبل از آخرین تغییر» ممکن است پاک شده باشند؛ تا برنامه را دوباره باز نکنید، این نسخه‌ها دوباره ساخته نمی‌شوند. توی بخش «نسخه‌های ایمنی خودکار» پایین‌تر ببینید چه نسخه‌هایی مانده.';
   box.className=cls;
   box.innerHTML='<span class="bk-ic" aria-hidden="true">'+ic+'</span><div>'+html+'</div>';
 }
@@ -2826,7 +2826,7 @@ function renderTopBanners(){
   if(storageUnavailable){
     html='<div class="bnr warn" role="alert"><span class="bnr-t">⚠️ حافظه‌ی مرورگر در دسترس نیست</span><p>شاید مرورگر در حالت خصوصی (ناشناس) است. هر چیزی که وارد کنید با بستن برنامه از بین می‌ره. برنامه را در حالت عادی Chrome باز کنید.</p></div>';
   } else if(storageLow){
-    html='<div class="bnr warn" role="alert"><span class="bnr-t">⚠️ حافظه‌ی مرورگر کم است</span><p>برای اینکه اطلاعات اصلی ذخیره بشه، نسخه‌های ایمنی خودکار موقتاً متوقف شد. همین حالا یک فایل پشتیبان بگیرید. برای جا باز کردن، نسخه‌های ایمنی «روزانه» و «قبل از آخرین تغییر» ممکن است پاک شده باشند؛ تا برنامه را دوباره باز نکنی، این نسخه‌ها دوباره ساخته نمی‌شوند. توی تنظیمات، بخش «نسخه‌های ایمنی خودکار» ببین چه نسخه‌هایی مانده.</p>'+
+    html='<div class="bnr warn" role="alert"><span class="bnr-t">⚠️ حافظه‌ی مرورگر کم است</span><p>برای اینکه اطلاعات اصلی ذخیره بشه، نسخه‌های ایمنی خودکار موقتاً متوقف شد. همین حالا یک فایل پشتیبان بگیرید. برای جا باز کردن، نسخه‌های ایمنی «روزانه» و «قبل از آخرین تغییر» ممکن است پاک شده باشند؛ تا برنامه را دوباره باز نکنید، این نسخه‌ها دوباره ساخته نمی‌شوند. توی تنظیمات، بخش «نسخه‌های ایمنی خودکار» ببینید چه نسخه‌هایی مانده.</p>'+
       '<div class="bnr-btns"><button type="button" class="btn sm" onclick="downloadBackup()">💾 ذخیره‌ی پشتیبان</button></div></div>';
   } else {
     const st=backupStatus();
@@ -2901,7 +2901,7 @@ function renderAutoList(){
   // که فقط فایل پشتیبان نجاتش می‌ده (قبلاً این وضعیت کاملاً بی‌صدا بود و فهرست «هنوز نسخه‌ای ساخته نشده» می‌گفت).
   const stored=lsGet(KEY_STATE);
   const lowNote=storageLow
-    ? '<div class="hint" style="margin:0 0 8px;font-weight:700;">برای جا باز کردن، نسخه‌های ایمنی «روزانه» و «قبل از آخرین تغییر» ممکن است پاک شده باشند؛ تا برنامه را دوباره باز نکنی، این نسخه‌ها دوباره ساخته نمی‌شوند. حتماً فایل پشتیبان بگیرید.</div>'
+    ? '<div class="hint" style="margin:0 0 8px;font-weight:700;">برای جا باز کردن، نسخه‌های ایمنی «روزانه» و «قبل از آخرین تغییر» ممکن است پاک شده باشند؛ تا برنامه را دوباره باز نکنید، این نسخه‌ها دوباره ساخته نمی‌شوند. حتماً فایل پشتیبان بگیرید.</div>'
     : '';
   const bigNote=(stored && stored.length>AUTO_MAX_CHARS)
     ? '<div class="hint" style="margin:0 0 8px;font-weight:700;">حجم اطلاعات شما زیاد شده و دیگر نسخه‌ی ایمنی خودکار ساخته نمی‌شود. حتماً فایل پشتیبان بگیرید.</div>'
@@ -2949,7 +2949,7 @@ function checkMirrorRecovery(){                 // فقط وقتی حافظه‌
     if(!res.ok || res.state.materials.length+res.state.products.length===0) return;
     return showDialog({type:'confirm',title:'اطلاعات قبلی شما پیدا شد',
       message:'حافظه‌ی اصلی برنامه خالی است، ولی یک نسخه‌ی کمکی از اطلاعات قبلی شما ('+fmtInt(res.state.materials.length)+' ماده، '+fmtInt(res.state.products.length)+' محصول'+(rec.at?'، مربوط به '+fmtDateTimeFa(rec.at):'')+') روی همین گوشی پیدا شد. بازیابی بشه؟',
-      primary:{label:'بله، بازیابی کن'},secondary:{label:'نه، شروع تازه'}}).then(function(yes){
+      primary:{label:'بله، بازیابی'},secondary:{label:'نه، شروع تازه'}}).then(function(yes){
       if(lsGet(KEY_STATE)!=null) return;                           // تا کاربر جواب بده، خودش چیزی ذخیره کرده؛ روش نمی‌نویسیم
       if(yes){
         if(applyRestore(res.state, null, 'mirror')){ updateBanner(); renderAll(); toast('اطلاعات قبلی بازیابی شد ✓'); }
@@ -3071,7 +3071,7 @@ async function ensureSafetyCopy(note){          // قبل از کارهای بد
   if(saveRiskCopy(note)) return true;
   return await showDialog({type:'warning',title:'نسخه‌ی ایمنی ساخته نشد',
     message:'جای کافی برای نگه‌داشتن یک نسخه‌ی ایمنی از اطلاعات فعلی نبود. اگه ادامه بدید، اطلاعات فعلی قابل برگشت نیست. بهتره اول یک فایل پشتیبان بگیرید.',
-    primary:{label:'با این حال ادامه بده'},secondary:{label:'انصراف'},focusSecondary:true});
+    primary:{label:'با این حال ادامه بدید'},secondary:{label:'انصراف'},focusSecondary:true});
 }
 async function offerRestore(res, opts){         // res: نتیجه‌ی موفق parseBackupText؛ opts: {source:'file'|'auto'|'mirror', label}
   opts=opts||{};
@@ -3081,7 +3081,7 @@ async function offerRestore(res, opts){         // res: نتیجه‌ی موفق
     const cont=await showDialog({type:'warning',title:'ارجاع ناقص در فایل پشتیبان',
       message:'در این فایل '+fmtInt(res.warnings.dangling)+' سطر دستور به ماده‌ای اشاره می‌کند که در همین فایل وجود ندارد. این محصولات را می‌بینید:',
       list:names.slice(0,6).concat(names.length>6?['و '+fmtInt(names.length-6)+' محصول دیگر']:[]),
-      primary:{label:'ادامه'},secondary:{label:'انصراف کن'}});
+      primary:{label:'ادامه'},secondary:{label:'انصراف'}});
     if(!cont) return 'cancelled';
     const full=await showDialog({type:'confirm',title:'این محصولات ناقص چطور بازیابی شوند؟',
       message:'«بازیابی کامل» یعنی این محصولات هم وارد می‌شوند ولی 🔴 و غیرقابل‌محاسبه می‌مانند تا خودتان بعداً بررسی‌شان کنید.\n«فقط اطلاعات سالم» یعنی این محصولات اصلاً وارد نمی‌شوند.',
@@ -3093,7 +3093,7 @@ async function offerRestore(res, opts){         // res: نتیجه‌ی موفق
   const msg = storageBlocked
     ? 'اطلاعات ذخیره‌شده‌ی فعلی مشکل دارد و '+incoming+' نسخه‌ی خراب‌شده جداگانه نگه داشته می‌شود.'
     : 'الان '+fmtInt(materials.length)+' ماده اولیه و '+fmtInt(products.length)+' محصول دارید. با بازیابی، همه '+incoming+'\nقبل از جایگزین شدن، برنامه از اطلاعات فعلی یک «نسخه‌ی ایمنی» روی همین گوشی نگه می‌دارد (در تنظیمات، بخش «نسخه‌های ایمنی خودکار»).';
-  const yes=await showDialog({type:'danger',title:'بازیابی اطلاعات',message:msg,primary:{label:'بازیابی کن'},secondary:{label:'انصراف'}});
+  const yes=await showDialog({type:'danger',title:'بازیابی اطلاعات',message:msg,primary:{label:'بازیابی'},secondary:{label:'انصراف'}});
   if(!yes) return 'cancelled';
   if(!(await ensureSafetyCopy('قبل از بازیابی'))) return 'cancelled';
   closeAllModals();
@@ -3205,7 +3205,7 @@ safeRun('boot-dialogs', function(){
       const hasAuto=listAutoCopies().length>0;
       showDialog({type:'error',title:'اطلاعات ذخیره‌شده مشکل دارد',
         message:'اطلاعات ذخیره‌شده مشکل دارد.\nاطلاعات شما لزوماً از بین نرفته است. از فایل پشتیبان استفاده کنید.'+(hasAuto?'\nیا از دکمه‌ی «نسخه‌های خودکار» بالای صفحه.':''),
-        primary:{label:'بازیابی از فایل پشتیبان'},secondary:{label:'فعلاً ببندم'}}).then(yes=>{ if(yes) pickRestoreFile(); });
+        primary:{label:'بازیابی از فایل پشتیبان'},secondary:{label:'فعلاً نه'}}).then(yes=>{ if(yes) pickRestoreFile(); });
     }
   } else {
     checkMirrorRecovery();
