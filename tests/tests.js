@@ -3793,13 +3793,13 @@ const draftRaw = (ctx) => ctx.__localStorage.getItem('cc_draft_v1');
 const draftObj = (ctx) => JSON.parse(draftRaw(ctx) || 'null');
 
 /* ---------- نسخه ---------- */
-console.log('V — شماره‌ی نسخه در سه جا ۰.۴.۹ است');
+console.log('V — شماره‌ی نسخه در سه جا ۰.۴.۱۰ است');
 await guarded('V', 'نسخه', async () => {
   const vj = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const sw = fs.readFileSync(SW_PATH, 'utf8');
-  check('V', 'APP_VERSION = 0.4.9', (js.match(/const APP_VERSION\s*=\s*'([^']+)'/) || [])[1], '0.4.9');
-  check('V', 'version.json = 0.4.9', vj.version, '0.4.9');
-  check('V', 'CACHE_NAME در sw.js = ccalc-shell-v0.4.9', (sw.match(/const CACHE_NAME\s*=\s*'([^']+)'/) || [])[1], 'ccalc-shell-v0.4.9');
+  check('V', 'APP_VERSION = 0.4.10', (js.match(/const APP_VERSION\s*=\s*'([^']+)'/) || [])[1], '0.4.10');
+  check('V', 'version.json = 0.4.10', vj.version, '0.4.10');
+  check('V', 'CACHE_NAME در sw.js = ccalc-shell-v0.4.10', (sw.match(/const CACHE_NAME\s*=\s*'([^']+)'/) || [])[1], 'ccalc-shell-v0.4.10');
   check('V', 'نگهبان: ساختار داده همان ۲ است (بدون Migration)', vj.schemaVersion, 2);
 });
 
@@ -4503,6 +4503,165 @@ console.log('PERSIST-03 — quota failure leaves storageLow true and drops all a
   check('PERSIST-03', 'loadedStamp دست‌نخورده ماند', ctx.__eval('loadedStamp'), '2026-10-01T10:00:00.000Z');
   check('PERSIST-03', 'نسخه‌ی خودکار جدیدی ساخته نشد', ctx.__localStorage.getItem('cc_auto_last'), null);
 }
+}
+
+/* =========================== Sort — ترتیب نمایش فهرست محصولات (۰.۴.۱۰) ===========================
+   هدف: چهار ترتیب نمایشی روی یک کپی از فهرست اعمال می‌شه؛ هیچ محصولی/رکورد اصلی/فایل پشتیبانی عوض نمی‌شه
+   و انتخاب در کلید UI جداگانه‌ی cc_sort_products می‌مونه (پیش‌فرض الفبایی). */
+console.log('Sort — ترتیب نمایش فهرست محصولات: چهار گزینه، پیش‌فرض الفبایی، ذخیره در cc_sort_products');
+{
+  try {
+    const sortSelMatch = html.match(/<select[^>]*id="sort-products"[^>]*>[\s\S]*?<\/select>/);
+    const selHtml = sortSelMatch ? sortSelMatch[0] : '';
+    const optPairs = [...(selHtml.match(/<option[^>]*>[\s\S]*?<\/option>/g) || [])].map((o) => {
+      const m = o.match(/<option value="([^"]+)">([^<]+)<\/option>/);
+      return m ? (m[1] + '|' + m[2]) : null;
+    });
+    check('Sort', 'HTML: منوی «ترتیب» با برچسب «ترتیب» بین جستجو و فهرست محصولات هست',
+      /id="view-products"[\s\S]*id="search-products"[\s\S]*<label for="sort-products">ترتیب<\/label>[\s\S]*<select[^>]*id="sort-products"[\s\S]*id="products-list"/.test(html), true);
+    check('Sort', 'HTML: چهار گزینه‌ی «ترتیب» به همین ترتیب: الفبایی، جدیدترین اول، قدیمی‌ترین اول، مشکل‌دارها اول',
+      JSON.stringify(optPairs), JSON.stringify(['alpha|الفبایی', 'newest|جدیدترین اول', 'oldest|قدیمی‌ترین اول', 'problems|مشکل‌دارها اول']));
+    check('Sort', 'HTML: منوی «ترتیب» همان کلاس منوهای کشویی برنامه را دارد و onchange آن setProductSort را صدا می‌زند',
+      /<select class="inp" id="sort-products" aria-label="ترتیب نمایش محصولات" onchange="setProductSort\(this\.value\)">/.test(html), true);
+
+    const installFixture = (ctx) => {
+      const today = ctx.todayLocal();
+      ctx.materials.length = 0; ctx.products.length = 0;
+      ctx.materials.push(mkMat(ctx, { id: 'msfresh', name: 'شکر تازه', category: 'sugar', price: 100000, amount: 1, unit: 'kg', updatedAt: today, priceUpdatedAt: today }));
+      ctx.materials.push(mkMat(ctx, { id: 'msstale', name: 'آرد قدیمی', category: 'flour', price: 100000, amount: 1, unit: 'kg', updatedAt: '2020-01-01', priceUpdatedAt: '2020-01-01' }));
+      const green = (id, name) => ({ id: id, name: name, items: [{ materialId: 'msfresh', amount: 100, unit: 'g' }], extras: [], finalWeight: 500, profit: 30 });
+      const orange = (id, name) => ({ id: id, name: name, items: [{ materialId: 'msstale', amount: 100, unit: 'g' }], extras: [], finalWeight: 500, profit: 30 });
+      const red = (id, name) => ({ id: id, name: name, items: [{ materialId: 'missing-id', amount: 100, unit: 'g' }], extras: [], finalWeight: 500, profit: 30 });
+      const empty = (id, name) => ({ id: id, name: name, items: [], extras: [], finalWeight: 0, profit: 30 });
+      ctx.products.push(green('pA', 'کیک شکلاتی'));
+      ctx.products.push(red('pB', '100 گرمی'));
+      ctx.products.push(orange('pC', 'کیک وانیلی'));
+      ctx.products.push(green('pD', 'Brownie'));
+      ctx.products.push(green('pE', 'یخچالی'));
+      ctx.products.push(green('pF', 'کیک وانیلی'));
+      ctx.products.push(red('pG', 'پسته'));
+      ctx.products.push(empty('pH', 'توت فرنگی'));
+      return ctx.products.slice();
+    };
+    const renderedIds = (ctx) => {
+      const list = ctx.__el('products-list');
+      const orig = ctx.openProductEditor;
+      const ids = [];
+      ctx.openProductEditor = (id) => { ids.push(id); };
+      try { list.children.forEach((d) => { if (typeof d.onclick === 'function') d.onclick(); }); }
+      finally { ctx.openProductEditor = orig; }
+      return ids;
+    };
+    const statusMap = { pA: 'green', pB: 'red', pC: 'orange', pD: 'green', pE: 'green', pF: 'green', pG: 'red', pH: 'red' };
+    const expectedOrders = (fixture) => {
+      const ids = fixture.map((p) => p.id);
+      const alpha = fixture.map((p, i) => ({ p: p, i: i })).sort((a, b) => {
+        const r = a.p.name.localeCompare(b.p.name, 'fa');
+        return r !== 0 ? r : a.i - b.i;
+      }).map((x) => x.p.id);
+      const rank = { red: 0, orange: 1, green: 2 };
+      const problems = fixture.map((p, i) => ({ p: p, i: i })).sort((a, b) => {
+        const ra = rank[statusMap[a.p.id]], rb = rank[statusMap[b.p.id]];
+        if (ra !== rb) return ra - rb;
+        const r = a.p.name.localeCompare(b.p.name, 'fa');
+        return r !== 0 ? r : a.i - b.i;
+      }).map((x) => x.p.id);
+      return { oldest: ids, newest: ids.slice().reverse(), alpha: alpha, problems: problems };
+    };
+
+    const ctx = loadEngine();
+    const fixture = installFixture(ctx);
+    const calc = fixture.map((p) => ctx.calcProduct(p).status);
+    check('Sort', 'فیکسچر: وضعیت‌ها سبز/نارنجی/قرمز/empty را دارند (empty در نمایش قرمز حساب می‌شه)',
+      calc.join(','), 'green,red,orange,green,green,green,red,empty');
+    check('Sort', 'فیکسچر: نام‌های فارسی با حروف مختلف (ک/ی)، نام با رقم و لاتین و نام تکراری دارد',
+      fixture.some((p) => p.name.indexOf('کیک') === 0) && fixture.some((p) => p.name.indexOf('یخ') === 0) &&
+      fixture.some((p) => /^\d/.test(p.name)) && fixture.some((p) => /^[A-Za-z]/.test(p.name)) &&
+      fixture.some((p, i) => fixture.findIndex((x) => x.name === p.name) !== i), true);
+
+    const expected = expectedOrders(fixture);
+    const rendered = {}, storedSeen = {};
+    ['oldest', 'newest', 'alpha', 'problems'].forEach((mode) => {
+      ctx.setProductSort(mode);
+      rendered[mode] = renderedIds(ctx);
+      storedSeen[mode] = ctx.__localStorage.getItem('cc_sort_products');
+      check('Sort', 'ترتیب «' + mode + '»: فهرست با ترتیب درست نمایش داده می‌شود', JSON.stringify(rendered[mode]), JSON.stringify(expected[mode]));
+    });
+    check('Sort', 'ذخیره‌ی انتخاب در cc_sort_products: هر چهار مقدار درست ذخیره می‌شوند',
+      JSON.stringify(storedSeen), JSON.stringify({ oldest: 'oldest', newest: 'newest', alpha: 'alpha', problems: 'problems' }));
+    const pos = (id) => rendered.problems.indexOf(id);
+    check('Sort', 'مشکل‌دارها اول: همه‌ی 🔴 و empty اول، بعد 🟠، بعد 🟢',
+      ['pB', 'pG', 'pH'].every((id) => pos(id) < pos('pC')) && pos('pC') < ['pA', 'pD', 'pE', 'pF'].reduce((m, id) => Math.min(m, pos(id)), 99), true);
+    check('Sort', 'نام‌های تکراری: در الفبایی ترتیب ذخیره‌شده حفظ می‌شود (pC قبل از pF)',
+      rendered.alpha.indexOf('pC') !== -1 && rendered.alpha.indexOf('pF') === rendered.alpha.indexOf('pC') + 1, true);
+
+    const c0 = loadEngine(); installFixture(c0); c0.renderProducts();
+    check('Sort', 'بدون مقدار ذخیره‌شده: پیش‌فرض الفبایی است (منو هم alpha را نشان می‌دهد)',
+      c0.getProductSort() === 'alpha' && c0.__el('sort-products').value === 'alpha' && JSON.stringify(renderedIds(c0)) === JSON.stringify(expected.alpha), true);
+    const cu = loadEngine({ cc_sort_products: 'unknown-value' }); installFixture(cu); cu.renderProducts();
+    check('Sort', 'مقدار ناشناس در cc_sort_products: بی‌صدا برمی‌گردد به الفبایی',
+      cu.getProductSort() === 'alpha' && cu.__el('sort-products').value === 'alpha' && JSON.stringify(renderedIds(cu)) === JSON.stringify(expected.alpha), true);
+    const cc = loadEngine({ cc_sort_products: '{خراب' }); installFixture(cc); cc.renderProducts();
+    check('Sort', 'مقدار خراب در cc_sort_products: بی‌صدا برمی‌گردد به الفبایی',
+      cc.getProductSort() === 'alpha' && cc.__el('sort-products').value === 'alpha' && JSON.stringify(renderedIds(cc)) === JSON.stringify(expected.alpha), true);
+    const cb = loadEngine({}, null, { brokenStorage: true }); installFixture(cb);
+    let broke = false;
+    try { cb.renderProducts(); } catch (e) { broke = true; }
+    check('Sort', 'localStorage خطا می‌دهد: صفحه نمی‌شکند و فهرست الفبایی نشان داده می‌شود',
+      !broke && cb.getProductSort() === 'alpha' && cb.__el('sort-products').value === 'alpha' && JSON.stringify(renderedIds(cb)) === JSON.stringify(expected.alpha), true);
+    let broke2 = false;
+    try { cb.setProductSort('newest'); } catch (e) { broke2 = true; }
+    check('Sort', 'localStorage خطا می‌دهد: انتخاب ترتیب هم خطا نمی‌دهد (ذخیره‌ی ناموفق بی‌صدا است، نمایش برمی‌گردد به الفبایی)',
+      !broke2 && cb.getProductSort() === 'alpha' && JSON.stringify(renderedIds(cb)) === JSON.stringify(expected.alpha), true);
+
+    const c1 = loadEngine(); installFixture(c1); c1.setProductSort('problems');
+    const c2 = loadEngine(Object.assign({}, c1.__localStorage._store)); installFixture(c2); c2.renderProducts();
+    check('Sort', 'بعد از راه‌اندازی دوباره: ترتیب ذخیره‌شده (مشکل‌دارها اول) برمی‌گردد و منو هم همان را نشان می‌دهد',
+      c2.getProductSort() === 'problems' && c2.__el('sort-products').value === 'problems' && JSON.stringify(renderedIds(c2)) === JSON.stringify(expected.problems), true);
+
+    const cm = loadEngine(); installFixture(cm); cm.renderProducts();
+    cm.persist();
+    const rawBefore = cm.__rawState(), prodBefore = JSON.stringify(cm.products);
+    let persistCalls = 0, tryCommitCalls = 0;
+    const origPersist = cm.persist, origTryCommit = cm.tryCommit;
+    cm.persist = function () { persistCalls++; return origPersist.apply(this, arguments); };
+    cm.tryCommit = function () { tryCommitCalls++; return origTryCommit.apply(this, arguments); };
+    ['newest', 'oldest', 'problems', 'alpha', 'problems'].forEach((m) => cm.setProductSort(m));
+    cm.persist = origPersist; cm.tryCommit = origTryCommit;
+    check('Sort', 'ترتیب محصولات را عوض نمی‌کند: آرایه‌ی products و ترتیب ذخیره‌شده دست‌نخورده مانده‌اند',
+      JSON.stringify(cm.products) === prodBefore, true);
+    check('Sort', 'رکورد اصلی cc_state_v2 بعد از تغییرهای ترتیب بایت‌به‌بایت دست‌نخورده مانده است',
+      cm.__rawState(), rawBefore);
+    check('Sort', 'کنترل ترتیب persist یا tryCommit را صدا نمی‌زند',
+      persistCalls === 0 && tryCommitCalls === 0, true);
+
+    const bp = JSON.parse(cm.backupPayload());
+    check('Sort', 'فایل پشتیبان همان ساختار قبلی را دارد (هیچ فیلد تازه‌ای برای ترتیب ندارد)',
+      Object.keys(bp).join(',') === 'app,appVersion,schemaVersion,exportedAt,settings,materials,products' &&
+      Object.keys(bp.settings).sort().join(',') === 'fontScale,round,theme', true);
+    check('Sort', 'ترتیب در فایل پشتیبان نیست و فقط کلید UI جدای cc_sort_products است',
+      JSON.stringify(bp).indexOf('cc_sort_products') === -1 && !('sort' in bp.settings) && !('productSort' in bp.settings) &&
+      cm.__localStorage.getItem('cc_sort_products') === 'problems', true);
+    const beforeSort = cm.__localStorage.getItem('cc_sort_products');
+    cm.applySettingsFromBackup({ theme: 'dark', fontScale: 100, round: 1000 });
+    check('Sort', 'بازیابی تنظیمات فایل پشتیبان کلید ترتیب را عوض نمی‌کند',
+      cm.__localStorage.getItem('cc_sort_products') === beforeSort && beforeSort === 'problems', true);
+    check('Update', "compareVersions('0.4.10','0.4.9') > 0 (عددی، نه رشته‌ای)", cm.compareVersions('0.4.10', '0.4.9') > 0, true);
+
+    const cs = loadEngine(); installFixture(cs);
+    cs.setProductSort('problems');
+    cs.__el('search-products').value = 'کیک';
+    cs.renderProducts();
+    const searchExpected = expected.problems.filter((id) => ['pA', 'pC', 'pF'].indexOf(id) !== -1);
+    check('Sort', 'جستجو با ترتیب فعال: فقط محصول‌های «کیک» می‌مانند و ترتیب «مشکل‌دارها اول» روی همان‌ها اعمال می‌شود',
+      JSON.stringify(renderedIds(cs)), JSON.stringify(searchExpected));
+    cs.__el('search-products').value = '';
+    cs.renderProducts();
+    check('Sort', 'پاک کردن جستجو: دوباره همه‌ی محصول‌ها با همان ترتیب دیده می‌شوند',
+      JSON.stringify(renderedIds(cs)), JSON.stringify(expected.problems));
+  } catch (e) {
+    check('Sort', 'ترتیب محصولات — خطای اجرا: ' + String((e && e.message) || e).slice(0, 90), false, true);
+  }
 }
 
 /* =========================== Tone — یک لحنِ یکسان در همه‌ی متن‌های فارسی (۰.۴.۹) ===========================
