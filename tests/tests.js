@@ -3793,13 +3793,13 @@ const draftRaw = (ctx) => ctx.__localStorage.getItem('cc_draft_v1');
 const draftObj = (ctx) => JSON.parse(draftRaw(ctx) || 'null');
 
 /* ---------- نسخه ---------- */
-console.log('V — شماره‌ی نسخه در سه جا ۰.۴.۱۰ است');
+console.log('V — شماره‌ی نسخه در سه جا ۰.۴.۱۱ است');
 await guarded('V', 'نسخه', async () => {
   const vj = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const sw = fs.readFileSync(SW_PATH, 'utf8');
-  check('V', 'APP_VERSION = 0.4.10', (js.match(/const APP_VERSION\s*=\s*'([^']+)'/) || [])[1], '0.4.10');
-  check('V', 'version.json = 0.4.10', vj.version, '0.4.10');
-  check('V', 'CACHE_NAME در sw.js = ccalc-shell-v0.4.10', (sw.match(/const CACHE_NAME\s*=\s*'([^']+)'/) || [])[1], 'ccalc-shell-v0.4.10');
+  check('V', 'APP_VERSION = 0.4.11', (js.match(/const APP_VERSION\s*=\s*'([^']+)'/) || [])[1], '0.4.11');
+  check('V', 'version.json = 0.4.11', vj.version, '0.4.11');
+  check('V', 'CACHE_NAME در sw.js = ccalc-shell-v0.4.11', (sw.match(/const CACHE_NAME\s*=\s*'([^']+)'/) || [])[1], 'ccalc-shell-v0.4.11');
   check('V', 'نگهبان: ساختار داده همان ۲ است (بدون Migration)', vj.schemaVersion, 2);
 });
 
@@ -4517,12 +4517,45 @@ console.log('Sort — ترتیب نمایش فهرست محصولات: چهار 
       const m = o.match(/<option value="([^"]+)">([^<]+)<\/option>/);
       return m ? (m[1] + '|' + m[2]) : null;
     });
-    check('Sort', 'HTML: منوی «ترتیب» با برچسب «ترتیب» بین جستجو و فهرست محصولات هست',
-      /id="view-products"[\s\S]*id="search-products"[\s\S]*<label for="sort-products">ترتیب<\/label>[\s\S]*<select[^>]*id="sort-products"[\s\S]*id="products-list"/.test(html), true);
-    check('Sort', 'HTML: چهار گزینه‌ی «ترتیب» به همین ترتیب: الفبایی، جدیدترین اول، قدیمی‌ترین اول، مشکل‌دارها اول',
-      JSON.stringify(optPairs), JSON.stringify(['alpha|الفبایی', 'newest|جدیدترین اول', 'oldest|قدیمی‌ترین اول', 'problems|مشکل‌دارها اول']));
-    check('Sort', 'HTML: منوی «ترتیب» همان کلاس منوهای کشویی برنامه را دارد و onchange آن setProductSort را صدا می‌زند',
+    const sortCss = (html.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || '';
+    const cssRule = (sel) => {
+      const esc = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const m = sortCss.match(new RegExp('(?:^|\\n)' + esc + '\\{([^}]*)\\}'));
+      return m ? m[1] : '';
+    };
+    const sortFieldRule = cssRule('.sort-field');
+    const sortLabelRule = cssRule('.sort-field label');
+    const sortSelectRule = cssRule('.sort-field select');
+    check('Sort', 'HTML: منوی «ترتیب نمایش» با wrapper «field sort-field» بین جستجو و فهرست محصولات هست',
+      /id="view-products"[\s\S]*id="search-products"[\s\S]*<div class="field sort-field">[\s\S]*<select[^>]*id="sort-products"[\s\S]*id="products-list"/.test(html), true);
+    check('Sort', 'HTML: چهار گزینه‌ی «ترتیب نمایش» به همین ترتیب: به ترتیب حروف الفبا، جدیدترین اول، قدیمی‌ترین اول، مشکل‌دارها اول',
+      JSON.stringify(optPairs), JSON.stringify(['alpha|به ترتیب حروف الفبا', 'newest|جدیدترین اول', 'oldest|قدیمی‌ترین اول', 'problems|مشکل‌دارها اول']));
+    check('Sort', 'HTML: منوی «ترتیب نمایش» همان کلاس منوهای کشویی برنامه را دارد و onchange آن setProductSort را صدا می‌زند',
       /<select class="inp" id="sort-products" aria-label="ترتیب نمایش محصولات" onchange="setProductSort\(this\.value\)">/.test(html), true);
+    check('Sort', 'HTML: برچسب «ترتیب نمایش» با for/id به منوی sort-products وصل است',
+      /<div class="field sort-field">\s*<label for="sort-products">ترتیب نمایش<\/label>\s*<select[^>]*id="sort-products"/.test(html), true);
+    check('Sort', 'HTML: مقدارهای چهار گزینه‌ی ترتیب دست‌نخورده‌اند (alpha/newest/oldest/problems)',
+      JSON.stringify([...(selHtml.matchAll(/<option value="([^"]+)">/g) || [])].map((m) => m[1])), JSON.stringify(['alpha', 'newest', 'oldest', 'problems']));
+    check('Sort', 'CSS: wrapper ترتیب position:relative دارد',
+      /position:relative/.test(sortFieldRule), true);
+    check('Sort', 'CSS: برچسب داخل کادر absolute است، pointer-events:none دارد و رنگش از --muted است',
+      /position:absolute/.test(sortLabelRule) && /pointer-events:none/.test(sortLabelRule) &&
+      /inset-inline-start:[\d.]+rem/.test(sortLabelRule) && /top:[\d.]+rem/.test(sortLabelRule) &&
+      /font-size:[\d.]+rem/.test(sortLabelRule) && /color:var\(--muted\)/.test(sortLabelRule), true);
+    check('Sort', 'CSS: کادر و برچسب با rem اندازه می‌گیرند و هیچ ارتفاع پیکسلی ثابتی ندارند',
+      /padding-top:[\d.]+rem/.test(sortSelectRule) && /padding-bottom:[\d.]+rem/.test(sortSelectRule) &&
+      !/(?:^|;)\s*(?:min-)?height\s*:\s*[\d.]+px/.test(sortFieldRule + ';' + sortLabelRule + ';' + sortSelectRule) &&
+      !/(?:^|;)\s*(?:padding|top|inset-inline-start|font-size)\s*:\s*[\d.]+px/.test(sortFieldRule + ';' + sortLabelRule + ';' + sortSelectRule), true);
+    check('Sort', 'CSS: قاعده‌ی forced-colors سر جایش است و برچسب در آن پنهان نمی‌شود',
+      /@media \(forced-colors:active\)\{[^}]*select,select\.inp[^}]*appearance:auto/.test(sortCss) &&
+      !/(?:display:none|visibility:hidden)/.test(sortLabelRule), true);
+    check('Sort', 'JS: کلید cc_sort_products و چهار مقدار و رفتار توابع ترتیب دست‌نخورده مانده‌اند',
+      /const KEY_SORT = 'cc_sort_products';/.test(js) &&
+      /const PRODUCT_SORTS = \['alpha','newest','oldest','problems'\];/.test(js) &&
+      /function getProductSort\(\)\{[\s\S]*?lsGet\(KEY_SORT\)[\s\S]*?'alpha'/.test(js) &&
+      /function setProductSort\(v\)\{[\s\S]*?lsSet\(KEY_SORT[\s\S]*?renderProducts\(\);/.test(js) &&
+      /function sortProductRows\(rows, mode\)\{[\s\S]*?rows\.slice\(\)\.reverse\(\)[\s\S]*?localeCompare\(b\.p\.name,'fa'\)[\s\S]*?rank=\{red:0,orange:1,green:2\}/.test(js) &&
+      /sortProductRows\(rows, mode\)\.forEach/.test(js), true);
 
     const installFixture = (ctx) => {
       const today = ctx.todayLocal();
